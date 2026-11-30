@@ -5,13 +5,13 @@ Schermate: https://claude.ai/artifact/M3ZX5Dry9HbxNnXxX7mDca (canvas "Fantacatt 
 1. Mercato: "Acquisto all'asta", "Calciomercato", ultime operazioni (etichetta gialla se sotto il 70% dell'Algo).
 2. Acquisto all'asta: giocatore svincolato dal listone → squadra → costo. Ingaggio = costo ÷ 4.
 3. Calciomercato: giocatore in rosa (la squadra che cede è automatica) → squadra che acquista → prezzo.
-4. Avviso unico: prezzo < 70% dell'Algo → "Cambia prezzo" / "Registra comunque" (resta segnalato nello storico).
+4. Avviso unico (solo calciomercato): prezzo < 70% dell'Algo → "Cambia prezzo" / "Registra comunque" (resta segnalato nello storico).
 5. Riepilogo dell'operazione registrata, con "Annulla operazione".
 
 ## Regole indicate dall'utente (30/11/2026)
 - Asta: ingaggio = valore acquisto ÷ 4.
 - Calciomercato: se acquisto > cartellino → acquisto ÷ 4; se acquisto < cartellino → cartellino × 0,7 ÷ 4.
-- Segnalare solo le operazioni sotto il 70% del valore Algo.
+- Segnalare solo le operazioni sotto il 70% del valore Algo, e solo nel calciomercato: all'asta la regola non vale (nessun riferimento all'Algo nella schermata d'asta).
 
 ## Da chiarire prima di sviluppare
 - Il foglio torna con: ingaggio = max(prezzo, cartellino × 0,7) ÷ 4 (es. Raspadori 6,50 vs cartellino 8,50 → 1,63 nel foglio, 1,49 con la regola indicata).
