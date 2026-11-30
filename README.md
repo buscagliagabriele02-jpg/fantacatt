@@ -37,5 +37,5 @@ Nel repository non ci sono dati della lega: stanno solo nel database, protetti d
 
 La cartella `apps-script/` contiene lo script da incollare nel foglio (Estensioni → Apps Script):
 `Codice.gs` e `appsscript.json` (manifest, visibile da Impostazioni progetto → "Mostra il file manifest").
-Dopo averlo incollato, esegui una volta la funzione `installa`: ogni 5 minuti lo script invia al database
+Dopo averlo incollato, esegui una volta la funzione `installa`: ogni 10 minuti lo script invia al database
 le celle dei fogli usati dal sito, solo se sono cambiate. Il menu "Fantacatt" nel foglio permette di forzare l'invio.

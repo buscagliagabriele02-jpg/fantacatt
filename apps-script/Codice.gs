@@ -1,6 +1,6 @@
 /**
  * Fantacatt: sincronizzazione automatica Google Sheet → sito.
- * Ogni 5 minuti legge il foglio e, se qualcosa è cambiato, invia le celle al database Firebase.
+ * Ogni 10 minuti legge il foglio e, se qualcosa è cambiato, invia le celle al database Firebase.
  * Installazione: incolla questo file in Estensioni → Apps Script, poi esegui una volta "installa".
  */
 const PROGETTO_FIREBASE = 'fantacatt-59892';
@@ -18,9 +18,9 @@ function onOpen() {
 /** Da eseguire una volta: crea l'aggiornamento automatico ogni 5 minuti e invia subito i dati. */
 function installa() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sincronizza').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('sincronizza').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('sincronizza').timeBased().everyMinutes(10).create();
   const n = sincronizza(true);
-  try { SpreadsheetApp.getUi().alert('Aggiornamento automatico attivo (ogni 5 minuti). Fogli inviati al sito: ' + n); } catch (e) {}
+  try { SpreadsheetApp.getUi().alert('Aggiornamento automatico attivo (ogni 10 minuti). Fogli inviati al sito: ' + n); } catch (e) {}
 }
 
 function aggiornaOra() {
@@ -31,7 +31,7 @@ function aggiornaOra() {
 /** Legge il foglio, e se è cambiato dall'ultimo invio lo scrive su Firestore. Restituisce il numero di fogli inviati. */
 function sincronizza(forza) {
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'Europe/Rome';
-  const serial = d => { const s = Utilities.formatDate(d, tz, 'yyyy-MM-dd').split('-').map(Number); return Date.UTC(s[0], s[1] - 1, s[2]) / 864e5 + 25569; };
+  const memo = {}, serial = d => { const t = d.getTime(); if (!(t in memo)) { const s = Utilities.formatDate(d, tz, 'yyyy-MM-dd').split('-').map(Number); memo[t] = Date.UTC(s[0], s[1] - 1, s[2]) / 864e5 + 25569; } return memo[t]; };
   const fogli = {};
   ss.getSheets().forEach(sh => {
     const nome = sh.getName();
