@@ -281,8 +281,8 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
   <p class="sub" id="me-l" style="margin:0 0 8px"></p>
   <div id="admin" hidden>
     <div class="grp"><span>Dati della lega</span></div>
-    <p class="sub" style="margin:0 4px 6px">Da Google Sheets: File → Scarica → Microsoft Excel (.xlsx). I dati nuovi arrivano subito a tutti.</p>
-    <label class="btn" for="f-cur" tabindex="0">Carica file stagione in corso</label>
+    <p class="sub" style="margin:0 4px 6px">Con lo script del foglio attivo i dati arrivano da soli ogni 5 minuti (menu Fantacatt → Aggiorna il sito adesso per forzarlo). Il caricamento del file .xlsx resta come riserva.</p>
+    <label class="btn ghost" for="f-cur" tabindex="0">Carica file stagione in corso (manuale)</label>
     <input type="file" id="f-cur" accept=".xlsx" hidden>
     <p class="sub" id="cur-l" style="margin:4px 4px 0"></p>
     <label class="btn ghost" for="f-old" tabindex="0">Carica file di chiusura stagione precedente</label>
@@ -672,7 +672,7 @@ async function renderUsers() {
 function openPanel() {
   $('#me-l').textContent = 'Accesso come ' + me.email + (me.team ? ' · ' + me.team : '') + (me.admin ? ' · amministratore' : '');
   $('#admin').hidden = !me.admin;
-  $('#cur-l').textContent = LEAGUE.current ? LEAGUE.current.label : 'Nessun dato caricato';
+  $('#cur-l').textContent = LEAGUE.sync ? 'Aggiornamento automatico attivo · ultimo invio dal foglio: ' + new Date(LEAGUE.sync.at).toLocaleString('it-IT') + ' (i dati del foglio hanno la precedenza sul file caricato)' : (LEAGUE.current ? LEAGUE.current.label : 'Nessun dato caricato');
   $('#old-l').textContent = LEAGUE.old ? LEAGUE.old.label + ' · serve per i trasferimenti' : 'Serve per calcolare i trasferimenti.';
   $('#sheet').classList.add('on'); renderUsers();
 }
@@ -716,8 +716,18 @@ function start(be) {
     $('#acct-l').textContent = me.admin ? 'Admin' : 'Account';
     unsub = be.watchLeague(L => {
       LEAGUE = L;
-      if (!L.current) return gate(me.admin ? 'empty-admin' : 'empty');
-      try { load(JSON.parse(L.current.json), L.old ? JSON.parse(L.old.json) : {}, L.current.label || 'Dati della lega'); }
+      const useRaw = L.raw && Object.keys(L.raw).length;
+      if (!useRaw && !L.current) return gate(me.admin ? 'empty-admin' : 'empty');
+      try {
+        let data, lab;
+        if (useRaw) {
+          const S = {};
+          for (const n in L.raw) S[n] = new Map(Object.entries(JSON.parse(L.raw[n])));
+          data = FC.extract(S);
+          lab = 'Aggiornato dal foglio Google il ' + new Date(L.sync.at).toLocaleString('it-IT', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+        } else { data = JSON.parse(L.current.json); lab = L.current.label || 'Dati della lega'; }
+        load(data, L.old ? JSON.parse(L.old.json) : {}, lab);
+      }
       catch (err) { toast('Dati non validi: ricarica il file'); return gate(me.admin ? 'empty-admin' : 'empty'); }
       gate('ok'); route();
       if ($('#sheet').classList.contains('on')) openPanel();

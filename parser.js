@@ -141,7 +141,7 @@ const FC = (() => {
     const pay = []; for (let r = 5; r < 30; r++) { const t = str(G('Saldo versamento 2025-26', r, 5)); if (t) pay.push({t: canon(t) || t, due: num(G('Saldo versamento 2025-26', r, 9)), paid: num(G('Saldo versamento 2025-26', r, 10)) || 0, tot: num(G('Saldo versamento 2025-26', r, 11))}); }
     // listone
     const db = [];
-    const A = S['Algoritmo'], Lst = S['Listone_2309'];
+    const A = S['Algoritmo'], Lst = S[Object.keys(S).filter(k => /^Listone/i.test(k)).sort().pop()];
     if (A) { const hdr = {}; for (let c = 1; c < 30; c++) { const h = str(A.get('2,' + c)); if (h) hdr[h] = c; }
       const fvm = {}; if (Lst) for (let r = 2; r < 2000; r++) { const id = Lst.get(r + ',1'); if (id == null) continue; fvm[id] = num(Lst.get(r + ',12')); }
       for (let r = 3; r < 3000; r++) { const id = A.get(r + ',' + hdr['Id']); const n = str(A.get(r + ',' + hdr['Nome'])); if (id == null || !n) continue;

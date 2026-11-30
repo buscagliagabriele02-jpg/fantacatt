@@ -16,6 +16,11 @@ service cloud.firestore {
       allow write: if admin();
     }
     // Dati della lega: li leggono solo gli autorizzati, li scrive solo l'admin.
+    // Celle del Google Sheet inviate dallo script automatico
+    match /raw/{doc} {
+      allow read: if member();
+      allow write: if admin();
+    }
     match /league/{doc} {
       allow read: if member();
       allow write: if admin();

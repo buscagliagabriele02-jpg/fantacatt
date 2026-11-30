@@ -40,11 +40,26 @@ if (!configured) {
       return s.exists() ? s.data() : null;
     },
     watchLeague(cb, onErr) {
-      const L = {}, seen = { current: false, old: false };
-      const emit = () => { if (seen.current && seen.old) cb({ ...L }); };
+      const L = {}, seen = { current: false, old: false, sync: false };
+      const emit = () => { if (seen.current && seen.old && seen.sync) cb({ ...L }); };
+      const fail = err => { console.error(err); onErr && onErr(err); };
       const subs = ['current', 'old'].map(k => onSnapshot(doc(db, 'league', k), s => {
         seen[k] = true; if (s.exists()) L[k] = s.data(); else delete L[k]; emit();
-      }, err => { console.error(err); onErr && onErr(err); }));
+      }, fail));
+      // dati inviati automaticamente dal Google Sheet: a ogni nuovo invio si rileggono i fogli
+      let lastAt = null;
+      subs.push(onSnapshot(doc(db, 'league', 'sync'), async s => {
+        if (!s.exists()) { delete L.sync; delete L.raw; seen.sync = true; return emit(); }
+        const meta = s.data(), at = meta.at?.toMillis?.() ?? 0;
+        if (at === lastAt && L.raw) return;
+        lastAt = at;
+        try {
+          const q = await getDocs(collection(db, 'raw')), raw = {};
+          q.docs.forEach(d => { const x = d.data(); raw[x.name || d.id] = x.json; });
+          L.sync = { at, by: meta.by || '', file: meta.file || '' }; L.raw = raw;
+        } catch (err) { fail(err); }
+        seen.sync = true; emit();
+      }, fail));
       return () => subs.forEach(u => u());
     },
     saveLeague: (k, v) => setDoc(doc(db, 'league', k), { ...v, updatedAt: serverTimestamp() }),
