@@ -30,7 +30,7 @@ function aggiornaOra() {
 
 /** Legge il foglio, e se è cambiato dall'ultimo invio lo scrive su Firestore. Restituisce il numero di fogli inviati. */
 function sincronizza(forza) {
-  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
+  const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'Europe/Rome';
   const serial = d => { const s = Utilities.formatDate(d, tz, 'yyyy-MM-dd').split('-').map(Number); return Date.UTC(s[0], s[1] - 1, s[2]) / 864e5 + 25569; };
   const fogli = {};
   ss.getSheets().forEach(sh => {
