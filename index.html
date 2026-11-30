@@ -83,8 +83,8 @@ h3{font-size:22px;margin:26px 0 10px}
 .meterl{display:flex;justify-content:space-between;font-size:12px;opacity:.85;margin-top:6px}
 .alert{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:14px;background:var(--soft);border-left:4px solid var(--yel)}
 .alert.r{border-color:var(--red)}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:14px;padding:4px;margin:16px 0 10px;position:sticky;top:calc(70px + env(safe-area-inset-top));z-index:3}
-.seg button{min-height:40px;border:0;border-radius:10px;background:none;font-weight:600;font-size:15px}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;margin:16px 0 10px;position:sticky;top:calc(70px + env(safe-area-inset-top));z-index:3}
+.seg button{flex:1 1 auto;min-height:40px;border:0;border-radius:10px;background:none;font-weight:600;font-size:14px;padding:0 6px}
 .seg button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .tools{display:flex;gap:8px;align-items:center;margin:6px 0 8px;flex-wrap:wrap}
@@ -157,7 +157,11 @@ nav a[aria-current=page] svg{color:var(--pitch2)}
 .hpal{margin-top:8px;font-size:13px;opacity:.9}
 .arrow{display:inline}
 .arrow b{font-weight:600;color:var(--ink)}
-.seg4{grid-template-columns:repeat(3,1fr);position:static}
+.seg4{position:static}
+.seg4 button{flex:1 1 0}
+.ptab td,.ptab th{text-align:center}.ptab td:first-child,.ptab th:first-child{text-align:left}
+.ptab tr.cur td{background:var(--yel);color:#2a2200;font-weight:700}
+.pbig{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.pbig div{flex:1 1 90px;background:var(--soft);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mute)}.pbig b{display:block;font:700 28px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
 .mtab{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px 76px;gap:6px;align-items:center;width:100%;min-height:48px;padding:6px 12px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:15px}
 .mtab:first-child{border-top:0}
 .mtab.h{font-size:12px;color:var(--mute);font-weight:600;min-height:36px}
@@ -217,7 +221,7 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
   <div class="chips" id="teamchips" role="toolbar" aria-label="Scegli squadra"></div>
   <div id="hero"></div>
   <div class="seg" role="tablist">
-    <button data-tab="rosa" aria-pressed="true">Rosa</button><button data-tab="mercato">Trasferimenti</button><button data-tab="bilancio">Bilancio</button>
+    <button data-tab="rosa" aria-pressed="true">Rosa</button><button data-tab="mercato">Trasferimenti</button><button data-tab="bilancio">Bilancio</button><button data-tab="penalita">Penalità</button>
   </div>
   <div id="tab"></div>
 </section>
@@ -364,9 +368,9 @@ function renderTeam() {
     <div class="meterl"><span>Uso del salary cap: ${pct(t.extra)}</span><span>Flat Tax ${eur(t.flat)}</span></div>
   </div>
   ${t.penNow ? `<div class="alert">Penalità in corso: <b>${esc(t.penNow)}</b></div>` : ''}
-  ${t.penNext ? `<div class="alert r">Bilancio in passivo: penalità prevista <b>${esc(t.penNext)}</b></div>` : ''}`;
+  ${(() => { const P = penalty(t); return P && P.tier ? `<div class="alert r">Bilancio in passivo (${fmtPct(P.pct)}): penalità <b>${penText(P.tier)}</b></div>` : ''; })()}`;
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === st.tab));
-  ({rosa: tabRosa, mercato: tabMercato, bilancio: tabBilancio})[st.tab](t);
+  ({rosa: tabRosa, mercato: tabMercato, bilancio: tabBilancio, penalita: tabPenalita})[st.tab] ? ({rosa: tabRosa, mercato: tabMercato, bilancio: tabBilancio, penalita: tabPenalita})[st.tab](t) : tabRosa(t);
 }
 
 function prow(p, key, extra) {
@@ -507,6 +511,40 @@ function tabMercato(t) {
   if (r.in.length || r.out.length) h += `<div class="grp"><span>Altri movimenti registrati nel foglio</span></div><div class="list">${[...r.in.map(m => ['Entrata', m]), ...r.out.map(m => ['Uscita', m])].map(([l, m]) => `<div class="row"><span class="rp" style="background:var(--mute)">·</span><span><span class="nm">${esc(m.n)}</span><span class="mt">${l}</span></span><span class="rt"><span class="n">${m.v == null ? '–' : eur(m.v)}</span></span></div>`).join('')}</div>`;
   h += `<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi"><b class="n">${eur(t.totIn)}</b><span>Totale entrate (foglio)</span></div><div class="kpi"><b class="n">${eur(t.totOut)}</b><span>Totale uscite (foglio)</span></div></div>
   <p class="sub" style="margin:4px">Arrivi e partenze sono calcolati confrontando la rosa con quella di chiusura 2025/26.</p>`;
+  $('#tab').innerHTML = h;
+}
+
+// Penalità per bilancio negativo: la fascia si raggiunge quando il passivo arriva al 20%, 40%… del finanziamento annuale
+const PEN = [{f: 20, p: 1, t: 1, s: 1}, {f: 40, p: 2, t: 2, s: 2}, {f: 60, p: 3, t: 3, s: 3}, {f: 80, p: 4, t: 4, s: 3}, {f: 100, p: 5, t: 5, s: 5}];
+const fmtPct = v => '−' + v.toLocaleString('it-IT', {maximumFractionDigits: 1}) + '%';
+const plur = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+const penText = x => `−${plur(x.p, 'punto', 'punti')}, −${plur(x.t, "turno d'asta", "turni d'asta")}, −${plur(x.s, 'slot', 'slot')}`;
+function penalty(t) {
+  if (t.saldo == null || t.saldo >= 0) return null;
+  const pct = t.perc != null ? -t.perc * 100 : (t.fin ? -t.saldo / t.fin * 100 : 0);
+  let tier = null; for (const x of PEN) if (pct >= x.f - 1e-9) tier = x;
+  return {pct, tier, next: PEN.find(x => x.f > pct + 1e-9) || null, base: t.fin || (t.perc ? t.saldo / t.perc : null)};
+}
+function tabPenalita(t) {
+  const P = penalty(t);
+  let h = '<div class="card">';
+  if (!P) h += `<h3 style="margin:0">Nessuna penalità</h3><p class="sub" style="margin:4px 0 0">Bilancio in attivo: ${eur(t.saldo)}${t.perc != null ? ' (+' + (t.perc * 100).toLocaleString('it-IT', {maximumFractionDigits: 1}) + '%)' : ''}.</p>`;
+  else {
+    h += `<h3 style="margin:0">${P.tier ? 'Fascia ' + fmtPct(P.tier.f) : 'Passivo sotto il 20%'}</h3>
+      <p class="sub" style="margin:4px 0 0">Saldo ${eur(t.saldo)} · ${fmtPct(P.pct)} del finanziamento annuale${P.base ? ' (' + eur(P.base) + ')' : ''}.</p>`;
+    h += P.tier ? `<div class="pbig"><div>Punti<b class="neg">−${P.tier.p}</b></div><div>Turni d'asta<b class="neg">−${P.tier.t}</b></div><div>Slot<b class="neg">−${P.tier.s}</b></div></div>`
+      : '<p style="margin:10px 0 0;font-weight:600">Nessuna penalità: la prima fascia scatta al −20%.</p>';
+    if (P.base) {
+      const lines = [];
+      if (P.next) lines.push(`Alla fascia ${fmtPct(P.next.f)} mancano <b>${eur(P.next.f / 100 * P.base - (-t.saldo))}</b> di ulteriore passivo.`);
+      if (P.tier) { const need = -t.saldo - P.tier.f / 100 * P.base; lines.push(`Per uscire da questa fascia servono <b>${eur(need + 0.01)}</b> di saldo in più.`); }
+      if (lines.length) h += `<p class="sub" style="margin:10px 0 0">${lines.join('<br>')}</p>`;
+    }
+  }
+  h += '</div>';
+  h += `<div class="grp"><span>Tabella penalità per bilancio negativo</span></div><div class="list"><table class="tbl ptab"><tr><th>Passivo</th><th>Punti</th><th>Turni</th><th>Slot</th></tr>${PEN.map(x => `<tr class="${P && P.tier === x ? 'cur' : ''}"><td>${fmtPct(x.f)}</td><td class="n" style="text-align:center">−${x.p}</td><td class="n" style="text-align:center">−${x.t}</td><td class="n" style="text-align:center">−${x.s}</td></tr>`).join('')}</table></div>
+  <p class="sub" style="margin:8px 4px">Percentuale = saldo negativo ÷ finanziamento annuale. La fascia scatta quando il passivo raggiunge la soglia.</p>`;
+  if (t.penNow) h += `<div class="grp"><span>Penalità in corso dal foglio</span></div><div class="alert">${esc(t.penNow)}</div>`;
   $('#tab').innerHTML = h;
 }
 
