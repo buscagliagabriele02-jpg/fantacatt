@@ -346,6 +346,8 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur = v => v == null ? '–' : '€ ' + v.toLocaleString('it-IT', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+// l'ingaggio di un giocatore si mostra con 2 decimali (es. cartellino 0,1 → ingaggio 0,03)
+const eurI = v => v == null ? '–' : '€ ' + v.toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const n2 = v => v == null ? '–' : v.toLocaleString('it-IT', {maximumFractionDigits: 1});
 const pct = v => v == null ? '–' : Math.round(v * 100) + '%';
 const store = {get(k){try{return JSON.parse(localStorage.getItem('fc_'+k))}catch(e){return null}}, set(k,v){try{localStorage.setItem('fc_'+k,JSON.stringify(v))}catch(e){}}, del(k){try{localStorage.removeItem('fc_'+k)}catch(e){}}};
@@ -413,7 +415,7 @@ function prow(p, key, extra) {
   return `<button class="row" data-open="${esc(key)}" aria-expanded="${st.open === key}">
     <span class="rp r${esc(p.r)}">${esc(p.r)}</span>
     <span><span class="nm">${esc(p.n)}</span><span class="mt">${d ? esc(d[2]) + ' · ' : ''}<span class="tag${soon ? ' y' : ''}">scad. ${p.s ? esc(p.s) : '–'}</span></span></span>
-    <span class="rt"><span class="n">${eur(p.c)}</span><span class="mt">ingaggio ${eur(p.i)}</span></span>
+    <span class="rt"><span class="n">${eur(p.c)}</span><span class="mt">ingaggio ${eurI(p.i)}</span></span>
     <span class="det"><span class="d">Algo<b>${eur(p.a)}</b></span><span class="d">Adeguamento<b>${eur(p.g)}</b></span><span class="d">Qt. att / iniz<b>${d ? n2(d[3]) + ' / ' + n2(d[4]) : '–'}</b></span>
       <span class="d">FVM<b>${d ? n2(d[7]) : '–'}</b></span><span class="d">Età<b>${d && d[6] ? esc(d[6]) : '–'}</b></span><span class="d">Algo − cartellino<b class="${p.a - p.c < 0 ? 'neg' : 'pos'}">${p.a != null && p.c != null ? (p.a - p.c >= 0 ? '+' : '') + n2(p.a - p.c) : '–'}</b></span></span>
   </button>`;
@@ -745,7 +747,7 @@ function mkCalcHtml() {
   if (mk.mode === 'scambio' && S.P.algo) rows.push(["Algo · soglia 70%", `${eur(r2(S.P.algo))} · ${eur(r2(S.P.algo * 0.7))}`]);
   if (mk.mode === 'scambio') rows.push([`${S.P.from} incassa`, eur(S.cost)]);
   if (S.buyer) rows.push([`Monte ingaggi ${S.buyer.id}`, `${n2(r2(S.buyer.monte))} → ${n2(r2(S.buyer.monte + S.calc.i))}`]);
-  return `<div class="mkcalc mkdark"><div class="mkrow"><span>Ingaggio</span><b class="n">${eur(r2(S.calc.i))}</b></div><div class="mkrule">${esc(S.calc.rule)}</div>
+  return `<div class="mkcalc mkdark"><div class="mkrow"><span>Ingaggio</span><b class="n">${eurI(S.calc.i)}</b></div><div class="mkrule">${esc(S.calc.rule)}</div>
     <div class="mkgrid">${rows.map(([a, b]) => `<span>${esc(a)}</span><span class="n">${esc(b)}</span>`).join('')}</div></div>
     ${S.flag ? `<div class="alert mkwarn" role="alert"><b>Sotto il 70% dell'Algo.</b> ${esc(n2f(S.cost))} è meno della soglia di ${esc(eur(r2(S.P.algo * 0.7)))} (70% di ${esc(n2f(S.P.algo))}). L'operazione resterà segnalata nel Pannello Amministratore.</div>` : ''}`;
 }
@@ -768,7 +770,7 @@ function mkHistoryHtml() {
     const can = !op.revoked, later = can ? mkLater(op) : [];
     return `<div class="row mkop">${rolePill(op.r)}<span><span class="nm">${esc(op.n)}</span><span class="mt">${esc(path)} · ${esc(when)}</span>
       <span class="mt"><span class="tag ${cls}">${esc(lab)}</span>${op.flag ? ' <span class="tag y">sotto 70% Algo</span>' : ''}</span></span>
-      <span class="rt"><span class="n">${eur(op.cost)}</span><span class="mt">ingaggio ${n2f(r2(op.i))}</span>
+      <span class="rt"><span class="n">${eur(op.cost)}</span><span class="mt">ingaggio ${eurI(op.i)}</span>
       ${can ? `<button class="udel" data-revoke="${esc(op.id)}">${mk.sure === op.id ? (later.length ? `Conferma: revoca anche ${later.length} successiv${later.length > 1 ? 'e' : 'a'}` : 'Conferma revoca') : 'Revoca'}</button>`
         : `<button class="udel" style="color:var(--pos)" data-restore="${esc(op.id)}">${mk.sure === 'r' + op.id ? 'Conferma ripristino' : 'Ripristina'}</button>`}
       <button class="udel mkdel" data-del="${esc(op.id)}">${mk.sure === 'd' + op.id ? (mkAfter(op).length ? `Elimina definitivamente (+${mkAfter(op).length} successiv${mkAfter(op).length > 1 ? 'e' : 'a'})` : 'Elimina definitivamente') : 'Elimina'}</button></span></div>`;
@@ -792,14 +794,14 @@ function renderMercato() {
       <h2>${op.type === 'asta' ? 'Acquisto registrato' : 'Trasferimento registrato'}</h2>
       <p class="sub">Rosa, trasferimenti e bilanci sono già aggiornati per tutta la lega.</p>
       <div class="card"><div style="display:flex;gap:10px;align-items:center">${rolePill(op.r)}<span><span class="nm">${esc(op.n)}</span><span class="mt">${esc(op.type === 'asta' ? 'Asta → ' + op.to : op.from + ' → ' + op.to)}</span></span></div>
-      <table class="tbl" style="margin-top:8px"><tr><td>Prezzo</td><td class="n">${eur(op.cost)}</td></tr><tr><td>Cartellino</td><td class="n">${eur(r2(op.c))}</td></tr><tr><td>Ingaggio</td><td class="n">${eur(r2(op.i))}</td></tr><tr><td>Scadenza</td><td class="n">${op.s || '–'}</td></tr>${op.flag ? '<tr><td colspan="2"><span class="tag y">Sotto il 70% dell\'Algo</span></td></tr>' : ''}</table></div>
+      <table class="tbl" style="margin-top:8px"><tr><td>Prezzo</td><td class="n">${eur(op.cost)}</td></tr><tr><td>Cartellino</td><td class="n">${eur(r2(op.c))}</td></tr><tr><td>Ingaggio</td><td class="n">${eurI(op.i)}</td></tr><tr><td>Scadenza</td><td class="n">${op.s || '–'}</td></tr>${op.flag ? '<tr><td colspan="2"><span class="tag y">Sotto il 70% dell\'Algo</span></td></tr>' : ''}</table></div>
       <div class="mk2">${!op.revoked ? `<button class="btn ghost" data-revoke="${esc(op.id)}">${mk.sure === op.id ? 'Conferma revoca' : 'Annulla operazione'}</button>` : `<span class="tag">${esc((STAT_TAG[stt] || ['', stt])[1] || '')}</span>`}<button class="btn" data-mk="home">Torna al mercato</button></div></div>`;
   } else {
     const S = mkState(), P = S.P;
     h = `<div class="mkhead"><button class="mkback" data-mk="home" aria-label="Torna a Mercato"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h2>${mk.mode === 'asta' ? 'Asta' : 'Calciomercato'}</h2></div>
       <div class="grp"><span>1 · ${mk.mode === 'asta' ? 'Giocatore svincolato' : 'Giocatore in rosa'}</span></div>
       ${P ? `<div class="card mkpick"><div style="display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center">${rolePill(P.r)}<span><span class="nm">${esc(P.n)}</span><span class="mt">${esc(P.club || '')}${P.s ? ' · scadenza ' + esc(P.s) : ''}</span></span><button class="udel" style="color:var(--ink);grid-column:auto" data-mkpick="">Cambia</button></div>
-        <div class="det" style="display:grid">${mk.mode === 'asta' ? `<span class="d">Qt. attuale<b>${n2(P.qa)}</b></span><span class="d">Qt. iniziale<b>${n2(P.qi)}</b></span><span class="d">FVM<b>${n2(P.fvm)}</b></span>` : `<span class="d">Cartellino<b>${eur(P.c)}</b></span><span class="d">Ingaggio<b>${eur(P.i)}</b></span><span class="d">Algo<b>${eur(P.algo == null ? null : r2(P.algo))}</b></span>`}</div></div>`
+        <div class="det" style="display:grid">${mk.mode === 'asta' ? `<span class="d">Qt. attuale<b>${n2(P.qa)}</b></span><span class="d">Qt. iniziale<b>${n2(P.qi)}</b></span><span class="d">FVM<b>${n2(P.fvm)}</b></span>` : `<span class="d">Cartellino<b>${eur(P.c)}</b></span><span class="d">Ingaggio<b>${eurI(P.i)}</b></span><span class="d">Algo<b>${eur(P.algo == null ? null : r2(P.algo))}</b></span>`}</div></div>`
         : `<input type="search" id="mk-q" value="${esc(mk.q)}" placeholder="Cerca giocatore" autocomplete="off" aria-label="Cerca giocatore"><div id="mk-res">${mkResultsHtml()}</div>`}
       <div class="grp"><span>2 · ${mk.mode === 'asta' ? 'Squadra che acquista' : 'Da chi a chi'}</span></div>
       ${mk.mode === 'asta' ? `<div class="chips mkchips">${D.teams.map(t => `<button class="chip" data-mkto="${esc(t.id)}" aria-pressed="${mk.to === t.id}">${esc(t.id)}</button>`).join('')}</div>`
@@ -931,7 +933,7 @@ function careerHtml(x, S) {
   return `<ol class="tl">${S.map(se => {
     const s = x.seasons.find(y => y.label === se.label);
     const evs = se.current ? x.events : [];
-    return `<li class="${s ? 'on' : ''}"><span class="tly">${esc(se.label)}</span><div>${s ? `<b>${esc(s.team)}</b> · cartellino ${eur(s.c)}${s.i != null ? ' · ingaggio ' + eur(s.i) : ''}${s.s ? ' · scad. ' + esc(s.s) : ''}` : '<span class="mt">Non in rosa</span>'}
+    return `<li class="${s ? 'on' : ''}"><span class="tly">${esc(se.label)}</span><div>${s ? `<b>${esc(s.team)}</b> · cartellino ${eur(s.c)}${s.i != null ? ' · ingaggio ' + eurI(s.i) : ''}${s.s ? ' · scad. ' + esc(s.s) : ''}` : '<span class="mt">Non in rosa</span>'}
       ${evs.length ? `<ul class="tlev">${evs.map(ev).join('')}</ul>` : ''}</div></li>`;
   }).join('')}</ol>`;
 }
