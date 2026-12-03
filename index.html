@@ -204,6 +204,7 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
 .mkdark{background:var(--pitch);color:var(--chalk);border-radius:18px;padding:14px 16px;margin-top:16px}
 .mkrow{display:flex;justify-content:space-between;align-items:baseline}.mkrow b{font-size:34px;color:var(--yel)}.mkrule{font-size:13px;opacity:.85}
 .mkgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:14px;border-top:1px solid rgba(255,255,255,.18);margin-top:10px;padding-top:10px}.mkgrid span:nth-child(odd){opacity:.85}.mkgrid .n{text-align:right;font-weight:600;font-family:Inter,sans-serif}
+.mkblock{margin:16px 4px 0;color:var(--red);font-weight:700;font-size:16px}
 .mkstop{background:light-dark(#fde3e0,#4a2420);color:var(--ink);border-left-color:var(--red);margin-top:12px}
 .mkwarn{background:var(--yel);color:#2a2200;border-left-color:#8a6a00;margin-top:12px}
 .mkgo{margin-top:16px;background:var(--yel);color:#2a2200;font-weight:700}.mkgo[disabled]{opacity:.45}
@@ -760,6 +761,7 @@ function mkCalcHtml() {
   const S = mkState();
   if (!S.P) return '';
   if (!S.calc) return '<div class="card mkcalc"><p class="sub" style="margin:0">Scrivi il prezzo per vedere ingaggio e bilancio.</p></div>';
+  if (S.blocked) return `<p class="mkblock" role="alert">Operazione bloccata: il bilancio di ${esc(S.buyer.id)} supererebbe il 100% di passivo.</p>`;
   const rows = [['Cartellino nuovo', eur(r2(S.calc.c))]];
   if (mk.mode === 'scambio' && S.P.algo) rows.push(["Algo · soglia 70%", `${eur(r2(S.P.algo))} · ${eur(r2(S.P.algo * 0.7))}`]);
   if (mk.mode === 'scambio') rows.push([`${S.P.from} incassa`, eur(S.cost)]);
@@ -767,12 +769,11 @@ function mkCalcHtml() {
   if (S.after) rows.push([`Bilancio ${S.buyer.id} dopo`, `${eur(S.after.saldo)}${S.after.pct != null ? ' (' + (S.after.pct >= 0 ? '+' : '−') + Math.abs(S.after.pct).toLocaleString('it-IT', {maximumFractionDigits: 1}) + '%)' : ''}`]);
   return `<div class="mkcalc mkdark"><div class="mkrow"><span>Ingaggio</span><b class="n">${eurI(S.calc.i)}</b></div><div class="mkrule">${esc(S.calc.rule)}</div>
     <div class="mkgrid">${rows.map(([a, b]) => `<span>${esc(a)}</span><span class="n">${esc(b)}</span>`).join('')}</div></div>
-    ${S.blocked ? `<div class="alert mkstop" role="alert"><b>Operazione non consentita.</b> Con questo acquisto il bilancio di ${esc(S.buyer.id)} arriverebbe a ${esc(eur(S.after.saldo))}, cioè un passivo del ${esc(Math.abs(S.after.pct).toLocaleString('it-IT', {maximumFractionDigits: 1}))}% del finanziamento annuale: il limite è il 100%. ${S.after.max > 0 ? 'Prezzo massimo consentito: <b>' + esc(eur(S.after.max)) + '</b>.' : 'Questa squadra non può fare acquisti finché non migliora il bilancio.'}</div>` : ''}
     ${S.flag && !S.blocked ? `<div class="alert mkwarn" role="alert"><b>Sotto il 70% dell'Algo.</b> ${esc(n2f(S.cost))} è meno della soglia di ${esc(eur(r2(S.P.algo * 0.7)))} (70% di ${esc(n2f(S.P.algo))}). L'operazione resterà segnalata nel Pannello Amministratore.</div>` : ''}`;
 }
 function mkGoHtml() {
   const S = mkState();
-  return `<button class="btn mkgo" id="mk-go" ${S.ok && !mk.busy ? '' : 'disabled'}>${mk.busy ? 'Registrazione…' : S.blocked ? 'Operazione non consentita' : S.flag ? 'Registra comunque' : mk.mode === 'asta' ? 'Registra acquisto' : 'Registra trasferimento'}</button>`;
+  return `<button class="btn mkgo" id="mk-go" ${S.ok && !mk.busy ? '' : 'disabled'}>${mk.busy ? 'Registrazione…' : S.blocked ? 'Operazione bloccata' : S.flag ? 'Registra comunque' : mk.mode === 'asta' ? 'Registra acquisto' : 'Registra trasferimento'}</button>`;
 }
 function mkResultsHtml() {
   if (mk.pick) return '';
