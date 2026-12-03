@@ -204,6 +204,7 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
 .mkdark{background:var(--pitch);color:var(--chalk);border-radius:18px;padding:14px 16px;margin-top:16px}
 .mkrow{display:flex;justify-content:space-between;align-items:baseline}.mkrow b{font-size:34px;color:var(--yel)}.mkrule{font-size:13px;opacity:.85}
 .mkgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:14px;border-top:1px solid rgba(255,255,255,.18);margin-top:10px;padding-top:10px}.mkgrid span:nth-child(odd){opacity:.85}.mkgrid .n{text-align:right;font-weight:600;font-family:Inter,sans-serif}
+.mkstop{background:light-dark(#fde3e0,#4a2420);color:var(--ink);border-left-color:var(--red);margin-top:12px}
 .mkwarn{background:var(--yel);color:#2a2200;border-left-color:#8a6a00;margin-top:12px}
 .mkgo{margin-top:16px;background:var(--yel);color:#2a2200;font-weight:700}.mkgo[disabled]{opacity:.45}
 .mkop .rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.mkop .udel{grid-column:auto}.mkdel{border-color:transparent;color:var(--mute);min-height:32px}
@@ -340,7 +341,7 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="parser.js?v=20261203d"></script>
+<script src="parser.js?v=20261203e"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -736,7 +737,18 @@ function mkState() {
   const P = mkPicked(), cost = parseEur(mk.cost), calc = P ? mkCalc(mk.mode, cost, P.c) : null;
   const flag = mk.mode === 'scambio' && P && P.algo && cost != null && cost < 0.7 * P.algo;
   const buyer = mk.to ? team(mk.to) : null;
-  return {P, cost, calc, flag, buyer, ok: !!(P && buyer && calc && cost > 0 && (mk.mode === 'asta' || buyer.id !== P.from))};
+  // limite: dopo l'operazione il passivo della squadra che compra non può superare il 100% del finanziamento annuale
+  let after = null, blocked = false;
+  if (buyer && calc && cost > 0) {
+    after = {...buyer}; after.monte += calc.i; after.pass = (after.pass || 0) + cost; teamRecalc(after, D.cap);
+    after.pct = after.fin ? after.saldo / after.fin * 100 : null;
+    blocked = after.pct != null && after.pct < -100;
+    if (blocked) { // prezzo massimo che resta nel limite (ricerca per bisezione, al decimo di euro)
+      const okAt = v => { const c = mkCalc(mk.mode, v, P.c), a = {...buyer}; a.monte += c.i; a.pass = (a.pass || 0) + v; teamRecalc(a, D.cap); return !a.fin || a.saldo / a.fin * 100 >= -100; };
+      let lo = 0, hi = cost; if (!okAt(0.1)) after.max = 0; else { for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; okAt(m) ? lo = m : hi = m; } after.max = Math.floor(lo * 10) / 10; }
+    }
+  }
+  return {P, cost, calc, flag, buyer, after, blocked, ok: !!(P && buyer && calc && cost > 0 && !blocked && (mk.mode === 'asta' || buyer.id !== P.from))};
 }
 const rolePill = (r, cls = '') => `<span class="rp r${esc(r || '')} ${cls}" style="${r ? '' : 'background:var(--mute)'}">${esc(r || '·')}</span>`;
 function mkCalcHtml() {
@@ -747,13 +759,15 @@ function mkCalcHtml() {
   if (mk.mode === 'scambio' && S.P.algo) rows.push(["Algo · soglia 70%", `${eur(r2(S.P.algo))} · ${eur(r2(S.P.algo * 0.7))}`]);
   if (mk.mode === 'scambio') rows.push([`${S.P.from} incassa`, eur(S.cost)]);
   if (S.buyer) rows.push([`Monte ingaggi ${S.buyer.id}`, `${n2(r2(S.buyer.monte))} → ${n2(r2(S.buyer.monte + S.calc.i))}`]);
+  if (S.after) rows.push([`Bilancio ${S.buyer.id} dopo`, `${eur(S.after.saldo)}${S.after.pct != null ? ' (' + (S.after.pct >= 0 ? '+' : '−') + Math.abs(S.after.pct).toLocaleString('it-IT', {maximumFractionDigits: 1}) + '%)' : ''}`]);
   return `<div class="mkcalc mkdark"><div class="mkrow"><span>Ingaggio</span><b class="n">${eurI(S.calc.i)}</b></div><div class="mkrule">${esc(S.calc.rule)}</div>
     <div class="mkgrid">${rows.map(([a, b]) => `<span>${esc(a)}</span><span class="n">${esc(b)}</span>`).join('')}</div></div>
-    ${S.flag ? `<div class="alert mkwarn" role="alert"><b>Sotto il 70% dell'Algo.</b> ${esc(n2f(S.cost))} è meno della soglia di ${esc(eur(r2(S.P.algo * 0.7)))} (70% di ${esc(n2f(S.P.algo))}). L'operazione resterà segnalata nel Pannello Amministratore.</div>` : ''}`;
+    ${S.blocked ? `<div class="alert mkstop" role="alert"><b>Operazione non consentita.</b> Con questo acquisto il bilancio di ${esc(S.buyer.id)} arriverebbe a ${esc(eur(S.after.saldo))}, cioè un passivo del ${esc(Math.abs(S.after.pct).toLocaleString('it-IT', {maximumFractionDigits: 1}))}% del finanziamento annuale: il limite è il 100%. ${S.after.max > 0 ? 'Prezzo massimo consentito: <b>' + esc(eur(S.after.max)) + '</b>.' : 'Questa squadra non può fare acquisti finché non migliora il bilancio.'}</div>` : ''}
+    ${S.flag && !S.blocked ? `<div class="alert mkwarn" role="alert"><b>Sotto il 70% dell'Algo.</b> ${esc(n2f(S.cost))} è meno della soglia di ${esc(eur(r2(S.P.algo * 0.7)))} (70% di ${esc(n2f(S.P.algo))}). L'operazione resterà segnalata nel Pannello Amministratore.</div>` : ''}`;
 }
 function mkGoHtml() {
   const S = mkState();
-  return `<button class="btn mkgo" id="mk-go" ${S.ok && !mk.busy ? '' : 'disabled'}>${mk.busy ? 'Registrazione…' : S.flag ? 'Registra comunque' : mk.mode === 'asta' ? 'Registra acquisto' : 'Registra trasferimento'}</button>`;
+  return `<button class="btn mkgo" id="mk-go" ${S.ok && !mk.busy ? '' : 'disabled'}>${mk.busy ? 'Registrazione…' : S.blocked ? 'Operazione non consentita' : S.flag ? 'Registra comunque' : mk.mode === 'asta' ? 'Registra acquisto' : 'Registra trasferimento'}</button>`;
 }
 function mkResultsHtml() {
   if (mk.pick) return '';
@@ -816,7 +830,9 @@ function renderMercato() {
 }
 function mkRefreshLive() { const c = $('#mk-calc'); if (c) c.innerHTML = mkCalcHtml(); const g = $('#mk-gobox'); if (g) g.innerHTML = mkGoHtml(); }
 async function mkRegister() {
-  const S = mkState(); if (!S.ok || mk.busy) return;
+  const S = mkState();
+  if (S.blocked) { toast('Operazione non consentita: il bilancio di ' + S.buyer.id + ' supererebbe il 100% di passivo'); return; }
+  if (!S.ok || mk.busy) return;
   const now = new Date();
   const op = {id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), at: now.toISOString(), by: me.email, type: mk.mode,
     n: S.P.n, r: S.P.r || null, from: mk.mode === 'scambio' ? S.P.from : null, to: S.buyer.id, cost: r2(S.cost), c: r2(S.calc.c), i: Math.round(S.calc.i * 1e4) / 1e4,
@@ -1097,6 +1113,6 @@ if (window.FCBackend) start(window.FCBackend); else window.addEventListener('fc-
 window.addEventListener('hashchange', route);
 }
 </script>
-<script type="module" src="backend.js?v=20261203d"></script>
+<script type="module" src="backend.js?v=20261203e"></script>
 </body>
 </html>
