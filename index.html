@@ -217,6 +217,12 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
 .tl>li.on::before{background:var(--pitch2);border-color:var(--pitch2)}
 .tly{display:block;font:700 16px "Barlow Condensed",sans-serif;color:var(--mute)}
 .tlev{margin:4px 0 0;padding-left:16px;font-size:13px;color:var(--mute)}.tlev b{color:var(--ink)}
+.brow{display:grid;grid-template-columns:22px 88px minmax(0,1fr) 62px;gap:8px;align-items:center;width:100%;min-height:54px;padding:0 4px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.brow:first-child{border-top:0}.brow:active{background:var(--soft)}
+.bpos{font:700 16px "Barlow Condensed",sans-serif;color:var(--mute)}.bnm{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bval{text-align:right}.bval b{display:block;font:700 19px/1.1 "Barlow Condensed",sans-serif}.bval span{display:block;font-size:11px;color:var(--mute)}
+.capbox{margin-top:14px}.capbox summary{font:700 19px "Barlow Condensed",sans-serif;cursor:pointer;min-height:32px}
+@media(min-width:640px){.brow{grid-template-columns:26px 120px minmax(0,1fr) 74px}}
 .foot{font-size:12px;color:var(--mute);margin-top:22px;text-align:center}
 @media(min-width:640px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.bar,.div{grid-template-columns:120px minmax(0,1fr) 70px}}
 @media(max-width:360px){.hgrid b{font-size:22px}.hero h2{font-size:34px}}
@@ -238,13 +244,13 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
 
 <main>
 <section class="view" id="v-lega">
-  <h2 id="lega-title"></h2>
-  <p class="sub" id="lega-sub"></p>
-  <div class="card"><div class="bars" id="capbars"></div>
-    <div class="legend"><span><i style="background:var(--pitch2)"></i>Monte ingaggi</span><span><i style="background:var(--yel)"></i>Salary cap</span><span><i style="background:var(--red)"></i>Sforamento (Flat Tax 10%)</span></div></div>
-  <div class="kpis" id="lega-kpis"></div>
-  <h3>Bilancio annuale</h3>
+  <h2>Bilanci di stagione</h2>
+  <p class="sub">Saldo tra ricavi e costi della stagione, in euro e in percentuale sul finanziamento annuale. Tocca una squadra per aprirla.</p>
   <div class="card" id="saldi"></div>
+  <details class="card capbox"><summary>Salary cap e monte ingaggi</summary>
+    <p class="sub" id="lega-sub" style="margin:8px 0 10px"></p>
+    <div class="bars" id="capbars"></div>
+    <div class="legend"><span><i style="background:var(--pitch2)"></i>Monte ingaggi</span><span><i style="background:var(--yel)"></i>Salary cap</span><span><i style="background:var(--red)"></i>Sforamento (Flat Tax 10%)</span></div></details>
 </section>
 
 <section class="view" id="v-squadra">
@@ -369,25 +375,24 @@ function load(data, old, srcLabel) {
 const team = id => D.teams.find(t => t.id === id);
 
 function renderLega() {
+  // classifica dei bilanci (schermata principale)
+  const sd = [...D.teams].sort((a, b) => b.saldo - a.saldo), m = Math.max(...sd.map(t => Math.abs(t.saldo))) || 1;
+  const sg = v => (v >= 0 ? '+' : '−') + Math.abs(v).toLocaleString('it-IT', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  $('#saldi').innerHTML = sd.map((t, k) => {
+    const w = Math.abs(t.saldo) / m * 50, p = t.saldo >= 0, pct = t.perc != null ? t.perc * 100 : (t.fin ? t.saldo / t.fin * 100 : null);
+    return `<button class="brow" data-team="${esc(t.id)}"><span class="bpos">${k + 1}</span><span class="bnm">${esc(t.id)}</span>
+      <span class="dtrack"><span class="dfill" style="${p ? 'left:50%' : 'right:50%'};width:${w}%;background:var(${p ? '--pos' : '--red'})"></span></span>
+      <span class="bval"><b class="n ${p ? 'pos' : 'neg'}">${sg(t.saldo)}</b>${pct != null ? `<span>${sg(pct)}%</span>` : ''}</span></button>`;
+  }).join('');
+  // salary cap, in un riquadro chiuso
   const ts = [...D.teams].sort((a, b) => b.monte - a.monte), max = Math.max(...ts.map(t => t.monte), D.cap) * 1.04;
-  const over = ts.filter(t => t.monte > D.cap);
-  $('#lega-title').textContent = over.length ? over.length + ' squadre sopra il salary cap' : 'Tutte le squadre sotto il salary cap';
-  $('#lega-sub').textContent = 'Salary cap attuale ' + eur(D.cap) + ' · chi lo supera paga la Flat Tax del 10% sul monte ingaggi. Tocca una squadra per aprirla.';
+  const over = ts.filter(t => t.monte > D.cap).length;
+  $('#lega-sub').textContent = `Salary cap ${eur(D.cap)} · ${over ? over + ' squadre sopra il cap' : 'nessuna squadra sopra il cap'}: chi lo supera paga la Flat Tax del 10% sul monte ingaggi.`;
   const cp = D.cap / max * 100;
   $('#capbars').innerHTML = ts.map(t => {
     const w = t.monte / max * 100, o = t.monte > D.cap;
     return `<button class="bar" data-team="${esc(t.id)}"><span class="t">${esc(t.id)}</span><span class="track"><span class="fill${o ? ' over' : ''}" style="width:${w}%;--cap:${(D.cap / t.monte * 100).toFixed(1)}%"></span><span class="capl" style="left:${cp}%"></span></span><span class="v n${o ? ' neg' : ''}">${n2(t.monte)}</span></button>`;
   }).join('');
-  const neg = D.teams.filter(t => t.saldo < 0), tot = D.teams.reduce((s, t) => s + t.monte, 0);
-  $('#lega-kpis').innerHTML = [
-    [eur(D.cap), 'Salary cap attuale'], [eur(D.capNext), 'Salary cap futuro'],
-    [eur(tot / D.teams.length), 'Monte ingaggi medio'], [neg.length + ' / ' + D.teams.length, 'Bilanci in passivo']
-  ].map(([b, s]) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
-  const sd = [...D.teams].sort((a, b) => b.saldo - a.saldo), m = Math.max(...sd.map(t => Math.abs(t.saldo)));
-  $('#saldi').innerHTML = sd.map(t => {
-    const w = Math.abs(t.saldo) / m * 50, p = t.saldo >= 0;
-    return `<button class="bar" data-team="${esc(t.id)}"><span class="t">${esc(t.id)}</span><span class="dtrack"><span class="dfill" style="${p ? 'left:50%' : 'right:50%'};width:${w}%;background:var(${p ? '--pos' : '--red'})"></span></span><span class="v n ${p ? 'pos' : 'neg'}">${p ? '+' : ''}${n2(t.saldo)}</span></button>`;
-  }).join('') + '<p class="sub" style="margin:8px 4px 0">Saldo finale tra ricavi e costi della stagione. In passivo scattano penalità su slot e turni d\'asta.</p>';
 }
 
 function renderTeam() {
