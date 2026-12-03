@@ -1,4 +1,9 @@
-# Sezione Mercato — bozza (da NON sviluppare finché non richiesto)
+# Sezione Mercato
+
+Sviluppata il 3/12/2026 (vista #mercato, solo admin). Storico in Firestore `league/ops` (un documento, ~1 MB ≈ 2.500 operazioni);
+ogni operazione si applica sopra ai dati del foglio e si può revocare. Regola ingaggio scambi: quella indicata dall'utente.
+
+## Bozza originale
 
 Schermate: https://claude.ai/artifact/M3ZX5Dry9HbxNnXxX7mDca (canvas "Fantacatt · Sezione Mercato")
 

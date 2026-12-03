@@ -119,9 +119,10 @@ input[type=search]{width:100%}
 .tbl tr.tot td{font-weight:700;background:var(--soft)}
 .empty{padding:28px 16px;text-align:center;color:var(--mute)}
 .more{display:block;width:100%;min-height:48px;border:0;border-top:1px solid var(--line);background:var(--soft);font-weight:600}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px max(6px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px max(6px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom))}
 nav a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;color:var(--mute);text-decoration:none;font-size:11px;white-space:nowrap;font-weight:600;border-radius:12px}
 nav a svg{width:24px;height:24px}
+nav a[hidden]{display:none}
 nav a[aria-current=page]{color:var(--ink)}
 nav a[aria-current=page] svg{color:var(--pitch2)}
 :root[data-theme=dark] nav a[aria-current=page] svg{color:var(--yel)}
@@ -187,6 +188,26 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
 .udel{grid-column:1/-1;justify-self:start;min-height:36px;border:1px solid var(--line);border-radius:10px;background:none;padding:0 12px;font-size:13px;color:var(--red)}
 .uadd{display:grid;gap:8px;margin-top:10px}
 .uadd input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.mkbig{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:16px;margin-bottom:12px}
+.mkbig.dark{background:var(--pitch);color:var(--chalk);border-color:var(--pitch)}
+.mkbig b{display:block;font:700 23px/1.1 "Barlow Condensed",sans-serif}.mkbig span span{display:block;font-size:13px;opacity:.8}
+.mkic{width:48px;height:48px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--soft);color:var(--pitch2)}.mkbig.dark .mkic{background:var(--yel);color:#2a2200}
+.mkhead{display:flex;align-items:center;gap:4px}.mkhead h2{margin:0}
+.mkback{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:22px}
+.mkpick{border:2px solid var(--pitch2)}
+.mkchips{flex-wrap:wrap;overflow:visible}
+.mkft{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:6px;align-items:center}.mkft .card{padding:8px 12px}.mkft b{display:block;font:700 20px "Barlow Condensed",sans-serif}
+.mkft select,.mksel{width:100%;min-height:40px;border:0;background:none;font:700 20px "Barlow Condensed",sans-serif;padding:0}.mksel{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px;min-height:48px}
+.mkcost{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px}.mkcost button{min-height:56px;border-radius:14px;border:1px solid var(--line);background:var(--card);font:700 24px Inter,sans-serif}
+.mkcost input{min-height:56px;border-radius:14px;border:2px solid var(--pitch2);background:var(--card);text-align:center;font:700 30px "Barlow Condensed",sans-serif;width:100%}
+.mkdark{background:var(--pitch);color:var(--chalk);border-radius:18px;padding:14px 16px;margin-top:16px}
+.mkrow{display:flex;justify-content:space-between;align-items:baseline}.mkrow b{font-size:34px;color:var(--yel)}.mkrule{font-size:13px;opacity:.85}
+.mkgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:14px;border-top:1px solid rgba(255,255,255,.18);margin-top:10px;padding-top:10px}.mkgrid span:nth-child(odd){opacity:.85}.mkgrid .n{text-align:right;font-weight:600;font-family:Inter,sans-serif}
+.mkwarn{background:var(--yel);color:#2a2200;border-left-color:#8a6a00;margin-top:12px}
+.mkgo{margin-top:16px;background:var(--yel);color:#2a2200;font-weight:700}.mkgo[disabled]{opacity:.45}
+.mkop .rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.mkop .udel{grid-column:auto}
+.mkdone{text-align:center}.mkdone .card{text-align:left;margin-top:12px}.mkok{width:72px;height:72px;border-radius:36px;background:var(--yel);color:#2a2200;display:grid;place-items:center;margin:8px auto}
+.mk2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;align-items:center}.mk2 .btn{margin:0}
 .foot{font-size:12px;color:var(--mute);margin-top:22px;text-align:center}
 @media(min-width:640px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.bar,.div{grid-template-columns:120px minmax(0,1fr) 70px}}
 @media(max-width:360px){.hgrid b{font-size:22px}.hero h2{font-size:34px}}
@@ -258,6 +279,8 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
   <div class="list" id="seasons"></div>
 </section>
 
+<section class="view" id="v-mercato"></section>
+
 <section class="view" id="v-premi">
   <h2 id="p-title"></h2>
   <p class="sub">Ripartizione del montepremi 2026/27 tra bilancio della squadra e presidente.</p>
@@ -277,6 +300,7 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
   <a href="#trasferimenti" data-v="trasferimenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trasferim.</a>
   <a href="#giocatori" data-v="giocatori"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Giocatori</a>
   <a href="#albo" data-v="albo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m8.5 13.8-1.5 7.2 5-3 5 3-1.5-7.2"/></svg>Albo</a>
+  <a href="#mercato" data-v="mercato" id="nav-mk" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 4 6 6M4 20l7-7M9 9l6 6M13 3l8 8-3 3-8-8z"/></svg>Mercato</a>
   <a href="#premi" data-v="premi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H3a4 4 0 0 0 4 4M17 6h4a4 4 0 0 1-4 4M12 14v4M8 21h8"/></svg>Premi</a>
 </nav>
 
@@ -630,11 +654,184 @@ function renderAlbo() {
   }).join('')}</div></div>`).join('');
 }
 
-function renderAll() { TR = null; renderLega(); renderTeam(); renderTrasf(); renderPlayers(); renderAlbo(); renderPrizes(); }
+// ===== Mercato (solo amministratori): operazioni registrate dall'app, applicate sopra ai dati del foglio =====
+const MK_SCAD = [2027, 2028, 2029, 2030, 2031], MK_SCAD_DEF = 2030;
+const mk = {mode: 'home', q: '', pick: null, to: null, cost: '', scad: MK_SCAD_DEF, last: null, sure: null, busy: false};
+let OPS = [], OPSTAT = {};
+const r2 = v => Math.round(v * 100) / 100;
+const parseEur = s => { const v = parseFloat(String(s || '').replace(/[€\s]/g, '').replace(',', '.')); return isFinite(v) ? v : null; };
+const n2f = v => v == null ? '' : v.toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+// regole: asta → ingaggio = costo ÷ 4; scambio → prezzo ≥ cartellino: prezzo ÷ 4, altrimenti cartellino × 0,7 ÷ 4
+function mkCalc(type, cost, cart) {
+  if (cost == null) return null;
+  if (type === 'asta') return {c: cost, i: cost / 4, rule: `Asta: ${n2f(cost)} ÷ 4`};
+  if (cart == null || cost >= cart) return {c: cost, i: cost / 4, rule: `${n2f(cost)} ≥ cartellino ${n2f(cart)} → ${n2f(cost)} ÷ 4`};
+  return {c: cart * 0.7, i: cart * 0.7 / 4, rule: `${n2f(cost)} è sotto il cartellino ${n2f(cart)} → ${n2f(cart)} × 0,7 ÷ 4`};
+}
+function teamRecalc(t, cap) {
+  t.flat = cap && t.monte > cap ? t.monte * 0.1 : 0;
+  t.saldo = (t.fin || 0) + (t.ris || 0) + (t.mp || 0) + (t.premi || 0) + (t.att || 0) - (t.monte || 0) - t.flat - (t.pass || 0);
+  if (t.fin) t.perc = t.saldo / t.fin;
+  if (cap) t.extra = t.monte / cap;
+}
+function applyOps(data, ops) {
+  const stat = {}, T = id => data.teams.find(t => t.id === id);
+  const find = n => { for (const t of data.teams) { const i = t.players.findIndex(p => norm(p.n) === norm(n)); if (i >= 0) return {t, i}; } return null; };
+  for (const op of [...ops].sort((a, b) => a.at.localeCompare(b.at))) {
+    if (op.revoked) { stat[op.id] = 'revocata'; continue; }
+    const f = find(op.n), to = T(op.to);
+    if (!to) { stat[op.id] = 'conflitto'; continue; }
+    const mv = {n: op.n, v: op.cost, d: op.d, f: op.type === 'asta' ? 'Asta' : op.from, t: 'App'};
+    if (op.type === 'asta') {
+      if (f) { stat[op.id] = f.t.id === op.to ? 'nel foglio' : 'conflitto'; continue; }
+      to.players.push({r: op.r, n: op.n, c: op.c, i: op.i, s: op.s, a: op.a, g: null});
+    } else {
+      if (!f || f.t.id !== op.from) { stat[op.id] = f && f.t.id === op.to ? 'nel foglio' : 'conflitto'; continue; }
+      const from = f.t, p = from.players.splice(f.i, 1)[0];
+      from.monte -= p.i || 0; from.att = (from.att || 0) + op.cost; from.out.push(mv); from.totOut = (from.totOut || 0) + op.cost; teamRecalc(from, data.cap);
+      to.players.push({...p, c: op.c, i: op.i});
+    }
+    to.monte += op.i; to.pass = (to.pass || 0) + op.cost; to.in.push(mv); to.totIn = (to.totIn || 0) + op.cost; teamRecalc(to, data.cap);
+    stat[op.id] = 'attiva';
+  }
+  return stat;
+}
+const STAT_TAG = {attiva: ['in', 'Attiva'], revocata: ['', 'Revocata'], 'nel foglio': ['g', 'Già nel foglio'], conflitto: ['out', 'Non applicabile']};
+function mkCandidates() {
+  const q = norm(mk.q); if (q.length < 2) return [];
+  if (mk.mode === 'asta') return D.db.filter(p => !owner[p[1].toLowerCase()] && (norm(p[1]).includes(q) || norm(p[2] || '').includes(q))).sort((a, b) => (b[3] || 0) - (a[3] || 0)).slice(0, 8).map(p => ({n: p[1], r: p[0], club: p[2], from: null}));
+  const out = [];
+  for (const t of D.teams) for (const p of t.players) if (norm(p.n).includes(q)) out.push({n: p.n, r: p.r, club: dbMap[p.n.toLowerCase()]?.[2] || '', from: t.id});
+  return out.slice(0, 8);
+}
+function mkPicked() {
+  if (!mk.pick) return null;
+  const d = dbMap[mk.pick.toLowerCase()];
+  if (mk.mode === 'asta') return {n: mk.pick, r: d?.[0], club: d?.[2], algo: d?.[5], qa: d?.[3], qi: d?.[4], fvm: d?.[7], eta: d?.[6]};
+  for (const t of D.teams) { const p = t.players.find(x => x.n === mk.pick); if (p) return {n: p.n, r: p.r, club: d?.[2] || '', algo: p.a ?? d?.[5], from: t.id, c: p.c, i: p.i, s: p.s}; }
+  return null;
+}
+function mkState() {
+  const P = mkPicked(), cost = parseEur(mk.cost), calc = P ? mkCalc(mk.mode, cost, P.c) : null;
+  const flag = mk.mode === 'scambio' && P && P.algo && cost != null && cost < 0.7 * P.algo;
+  const buyer = mk.to ? team(mk.to) : null;
+  return {P, cost, calc, flag, buyer, ok: !!(P && buyer && calc && cost > 0 && (mk.mode === 'asta' || buyer.id !== P.from))};
+}
+const rolePill = (r, cls = '') => `<span class="rp r${esc(r || '')} ${cls}" style="${r ? '' : 'background:var(--mute)'}">${esc(r || '·')}</span>`;
+function mkCalcHtml() {
+  const S = mkState();
+  if (!S.P) return '';
+  if (!S.calc) return '<div class="card mkcalc"><p class="sub" style="margin:0">Scrivi il prezzo per vedere ingaggio e bilancio.</p></div>';
+  const rows = [['Cartellino nuovo', eur(r2(S.calc.c))]];
+  if (mk.mode === 'scambio' && S.P.algo) rows.push(["Algo · soglia 70%", `${eur(r2(S.P.algo))} · ${eur(r2(S.P.algo * 0.7))}`]);
+  if (mk.mode === 'scambio') rows.push([`${S.P.from} incassa`, eur(S.cost)]);
+  if (S.buyer) rows.push([`Monte ingaggi ${S.buyer.id}`, `${n2(r2(S.buyer.monte))} → ${n2(r2(S.buyer.monte + S.calc.i))}`]);
+  return `<div class="mkcalc mkdark"><div class="mkrow"><span>Ingaggio</span><b class="n">${eur(r2(S.calc.i))}</b></div><div class="mkrule">${esc(S.calc.rule)}</div>
+    <div class="mkgrid">${rows.map(([a, b]) => `<span>${esc(a)}</span><span class="n">${esc(b)}</span>`).join('')}</div></div>
+    ${S.flag ? `<div class="alert mkwarn" role="alert"><b>Sotto il 70% dell'Algo.</b> ${esc(n2f(S.cost))} è meno della soglia di ${esc(eur(r2(S.P.algo * 0.7)))} (70% di ${esc(n2f(S.P.algo))}). L'operazione resterà segnalata nello storico.</div>` : ''}`;
+}
+function mkGoHtml() {
+  const S = mkState();
+  return `<button class="btn mkgo" id="mk-go" ${S.ok && !mk.busy ? '' : 'disabled'}>${mk.busy ? 'Registrazione…' : S.flag ? 'Registra comunque' : mk.mode === 'asta' ? 'Registra acquisto' : 'Registra trasferimento'}</button>`;
+}
+function mkResultsHtml() {
+  if (mk.pick) return '';
+  const L = mkCandidates();
+  if (norm(mk.q).length < 2) return `<p class="sub" style="margin:6px 4px">${mk.mode === 'asta' ? 'Scrivi almeno 2 lettere: compaiono solo i giocatori del listone non in rosa.' : 'Scrivi almeno 2 lettere: compaiono i giocatori in rosa.'}</p>`;
+  return L.length ? `<div class="list">${L.map(c => `<button class="row" data-mkpick="${esc(c.n)}">${rolePill(c.r)}<span><span class="nm">${esc(c.n)}</span><span class="mt">${esc(c.club || '')}${c.from ? ' · ' + esc(c.from) : ' · svincolato'}</span></span><span></span></button>`).join('')}</div>` : '<div class="empty">Nessun giocatore trovato</div>';
+}
+function mkHistoryHtml() {
+  if (!OPS.length) return '<div class="empty">Nessuna operazione registrata</div>';
+  return `<div class="list">${[...OPS].reverse().map(op => {
+    const [cls, lab] = STAT_TAG[OPSTAT[op.id]] || ['', OPSTAT[op.id] || ''];
+    const when = new Date(op.at).toLocaleString('it-IT', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+    const path = op.type === 'asta' ? `Asta → ${op.to}` : `${op.from} → ${op.to}`;
+    const can = OPSTAT[op.id] === 'attiva';
+    return `<div class="row mkop">${rolePill(op.r)}<span><span class="nm">${esc(op.n)}</span><span class="mt">${esc(path)} · ${esc(when)}</span>
+      <span class="mt"><span class="tag ${cls}">${esc(lab)}</span>${op.flag ? ' <span class="tag y">sotto 70% Algo</span>' : ''}</span></span>
+      <span class="rt"><span class="n">${eur(op.cost)}</span><span class="mt">ingaggio ${n2f(r2(op.i))}</span>
+      ${can ? `<button class="udel" data-revoke="${esc(op.id)}">${mk.sure === op.id ? 'Conferma revoca' : 'Revoca'}</button>` : ''}</span></div>`;
+  }).join('')}</div>`;
+}
+function renderMercato() {
+  const box = $('#v-mercato'); if (!box) return;
+  if (!me?.admin) { box.innerHTML = ''; return; }
+  let h = '';
+  if (mk.mode === 'home') {
+    const size = new Blob([JSON.stringify(OPS)]).size, cap = 1000000;
+    h = `<h2>Mercato</h2><p class="sub">Visibile solo agli amministratori. Ogni operazione aggiorna subito rose, trasferimenti e bilanci per tutta la lega, e si può revocare dallo storico.</p>
+      <button class="mkbig dark" data-mk="asta"><span class="mkic">${'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 4 6 6M4 20l7-7M9 9l6 6M13 3l8 8-3 3-8-8z"/></svg>'}</span><span><b>Acquisto all'asta</b><span>Svincolato → squadra · ingaggio = costo ÷ 4</span></span></button>
+      <button class="mkbig" data-mk="scambio"><span class="mkic">${'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>'}</span><span><b>Calciomercato</b><span>Squadra A → squadra B · ingaggio col confronto sul cartellino</span></span></button>
+      <div class="grp"><span>Storico operazioni · ${OPS.length}</span><span>spazio ${(size / 1024).toLocaleString('it-IT', {maximumFractionDigits: 1})} KB su ~1.000 KB</span></div>
+      ${mkHistoryHtml()}
+      <p class="sub" style="margin:8px 4px">Revocare un'operazione la toglie dal sito. Se nel frattempo è già stata riportata nel foglio Google ("Già nel foglio"), va corretta nel foglio.</p>`;
+  } else if (mk.mode === 'done') {
+    const op = mk.last, stt = OPSTAT[op.id];
+    h = `<div class="mkdone"><div class="mkok" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></div>
+      <h2>${op.type === 'asta' ? 'Acquisto registrato' : 'Trasferimento registrato'}</h2>
+      <p class="sub">Rosa, trasferimenti e bilanci sono già aggiornati per tutta la lega.</p>
+      <div class="card"><div style="display:flex;gap:10px;align-items:center">${rolePill(op.r)}<span><span class="nm">${esc(op.n)}</span><span class="mt">${esc(op.type === 'asta' ? 'Asta → ' + op.to : op.from + ' → ' + op.to)}</span></span></div>
+      <table class="tbl" style="margin-top:8px"><tr><td>Prezzo</td><td class="n">${eur(op.cost)}</td></tr><tr><td>Cartellino</td><td class="n">${eur(r2(op.c))}</td></tr><tr><td>Ingaggio</td><td class="n">${eur(r2(op.i))}</td></tr><tr><td>Scadenza</td><td class="n">${op.s || '–'}</td></tr>${op.flag ? '<tr><td colspan="2"><span class="tag y">Sotto il 70% dell\'Algo</span></td></tr>' : ''}</table></div>
+      <div class="mk2">${stt === 'attiva' ? `<button class="btn ghost" data-revoke="${esc(op.id)}">${mk.sure === op.id ? 'Conferma revoca' : 'Annulla operazione'}</button>` : `<span class="tag">${esc((STAT_TAG[stt] || ['', stt])[1] || '')}</span>`}<button class="btn" data-mk="home">Torna al mercato</button></div></div>`;
+  } else {
+    const S = mkState(), P = S.P;
+    h = `<div class="mkhead"><button class="mkback" data-mk="home" aria-label="Torna a Mercato"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h2>${mk.mode === 'asta' ? "Acquisto all'asta" : 'Calciomercato'}</h2></div>
+      <div class="grp"><span>1 · ${mk.mode === 'asta' ? 'Giocatore svincolato' : 'Giocatore in rosa'}</span></div>
+      ${P ? `<div class="card mkpick"><div style="display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center">${rolePill(P.r)}<span><span class="nm">${esc(P.n)}</span><span class="mt">${esc(P.club || '')}${P.s ? ' · scadenza ' + esc(P.s) : ''}</span></span><button class="udel" style="color:var(--ink);grid-column:auto" data-mkpick="">Cambia</button></div>
+        <div class="det" style="display:grid">${mk.mode === 'asta' ? `<span class="d">Qt. attuale<b>${n2(P.qa)}</b></span><span class="d">Qt. iniziale<b>${n2(P.qi)}</b></span><span class="d">FVM<b>${n2(P.fvm)}</b></span>` : `<span class="d">Cartellino<b>${eur(P.c)}</b></span><span class="d">Ingaggio<b>${eur(P.i)}</b></span><span class="d">Algo<b>${eur(P.algo == null ? null : r2(P.algo))}</b></span>`}</div></div>`
+        : `<input type="search" id="mk-q" value="${esc(mk.q)}" placeholder="Cerca giocatore" autocomplete="off" aria-label="Cerca giocatore"><div id="mk-res">${mkResultsHtml()}</div>`}
+      <div class="grp"><span>2 · ${mk.mode === 'asta' ? 'Squadra che acquista' : 'Da chi a chi'}</span></div>
+      ${mk.mode === 'asta' ? `<div class="chips mkchips">${D.teams.map(t => `<button class="chip" data-mkto="${esc(t.id)}" aria-pressed="${mk.to === t.id}">${esc(t.id)}</button>`).join('')}</div>`
+        : `<div class="mkft"><div class="card"><span class="mt">Cede</span><b>${esc(P?.from || '—')}</b></div><span aria-hidden="true">→</span><label class="card"><span class="mt">Acquista</span><select id="mk-to"><option value="">Scegli…</option>${D.teams.filter(t => t.id !== P?.from).map(t => `<option${mk.to === t.id ? ' selected' : ''}>${esc(t.id)}</option>`).join('')}</select></label></div>`}
+      <div class="grp"><span>3 · ${mk.mode === 'asta' ? "Costo d'asta" : 'Prezzo del trasferimento'}</span></div>
+      <div class="mkcost"><button data-mkstep="-0.1" aria-label="Meno 0,10">−</button><input id="mk-cost" inputmode="decimal" value="${esc(mk.cost)}" placeholder="0,00" aria-label="Prezzo in euro"><button data-mkstep="0.1" aria-label="Più 0,10">+</button></div>
+      ${mk.mode === 'asta' ? `<div class="grp"><span>4 · Scadenza del contratto</span></div><select id="mk-scad" class="mksel">${MK_SCAD.map(y => `<option value="${y}"${+mk.scad === y ? ' selected' : ''}>30/06/${y}</option>`).join('')}</select>` : ''}
+      <div id="mk-calc">${mkCalcHtml()}</div>
+      <div id="mk-gobox">${mkGoHtml()}</div>`;
+  }
+  box.innerHTML = h;
+}
+function mkRefreshLive() { const c = $('#mk-calc'); if (c) c.innerHTML = mkCalcHtml(); const g = $('#mk-gobox'); if (g) g.innerHTML = mkGoHtml(); }
+async function mkRegister() {
+  const S = mkState(); if (!S.ok || mk.busy) return;
+  const now = new Date();
+  const op = {id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), at: now.toISOString(), by: me.email, type: mk.mode,
+    n: S.P.n, r: S.P.r || null, from: mk.mode === 'scambio' ? S.P.from : null, to: S.buyer.id, cost: r2(S.cost), c: r2(S.calc.c), i: Math.round(S.calc.i * 1e4) / 1e4,
+    s: mk.mode === 'asta' ? +mk.scad : (S.P.s || null), a: S.P.algo ?? null, flag: !!S.flag, d: String(now.getDate()).padStart(2, '0') + '/' + String(now.getMonth() + 1).padStart(2, '0'), revoked: null};
+  mk.busy = true; mkRefreshLive();
+  try { await BE.saveOp(op); mk.last = op; mk.mode = 'done'; mk.sure = null; toast('Operazione registrata'); }
+  catch (err) { toast('Errore: ' + err.message); }
+  mk.busy = false; renderMercato(); window.scrollTo(0, 0);
+}
+async function mkRevoke(id) {
+  if (mk.sure !== id) { mk.sure = id; renderMercato(); return; }
+  mk.sure = null;
+  try { await BE.revokeOp(id, me.email); toast('Operazione revocata'); } catch (err) { toast('Errore: ' + err.message); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-mk],[data-mkpick],[data-mkto],[data-mkstep],[data-revoke],#mk-go'); if (!b || !b.closest('#v-mercato')) return;
+  if (b.id === 'mk-go') return mkRegister();
+  if (b.dataset.revoke) return mkRevoke(b.dataset.revoke);
+  if (b.dataset.mk) { Object.assign(mk, {mode: b.dataset.mk, q: '', pick: null, to: null, cost: '', scad: MK_SCAD_DEF, sure: null}); renderMercato(); window.scrollTo(0, 0); if (b.dataset.mk !== 'home') setTimeout(() => $('#mk-q')?.focus(), 50); return; }
+  if (b.dataset.mkpick !== undefined) { mk.pick = b.dataset.mkpick || null; if (!mk.pick) mk.q = ''; if (mk.mode === 'scambio') mk.to = null; renderMercato(); return; }
+  if (b.dataset.mkto) { mk.to = b.dataset.mkto; renderMercato(); return; }
+  if (b.dataset.mkstep) { const v = Math.max(0, r2((parseEur(mk.cost) || 0) + parseFloat(b.dataset.mkstep))); mk.cost = n2f(v); $('#mk-cost').value = mk.cost; mkRefreshLive(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'mk-q') { mk.q = e.target.value; $('#mk-res').innerHTML = mkResultsHtml(); }
+  if (e.target.id === 'mk-cost') { mk.cost = e.target.value; mkRefreshLive(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'mk-to') { mk.to = e.target.value || null; mkRefreshLive(); }
+  if (e.target.id === 'mk-scad') mk.scad = +e.target.value;
+});
 
-const VIEWS = ['lega', 'squadra', 'trasferimenti', 'giocatori', 'albo', 'premi'];
+function renderAll() { TR = null; renderLega(); renderTeam(); renderTrasf(); renderPlayers(); renderAlbo(); renderPrizes(); renderMercato(); }
+
+const VIEWS = ['lega', 'squadra', 'trasferimenti', 'giocatori', 'albo', 'premi', 'mercato'];
 function route() {
-  const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : (st.fav ? 'squadra' : 'lega');
+  const h = location.hash.slice(1); let v = VIEWS.includes(h) ? h : (st.fav ? 'squadra' : 'lega');
+  if (v === 'mercato' && !me?.admin) v = 'lega';
   VIEWS.forEach(x => $('#v-' + (x === 'trasferimenti' ? 'trasf' : x)).classList.toggle('on', x === v));
   document.querySelectorAll('nav a').forEach(a => a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   window.scrollTo(0, 0);
@@ -752,6 +949,7 @@ function start(be) {
     if (!m && !me.admin) return gate('denied');
     if (me.team && !st.fav) { st.fav = me.team; st.team = me.team; saveUi(); }
     $('#acct-l').textContent = me.admin ? 'Admin' : 'Account';
+    $('#nav-mk').hidden = !me.admin;
     unsub = be.watchLeague(L => {
       LEAGUE = L;
       const useRaw = L.raw && Object.keys(L.raw).length;
@@ -764,10 +962,12 @@ function start(be) {
           data = FC.extract(S);
           lab = 'Aggiornato dal foglio Google il ' + new Date(L.sync.at).toLocaleString('it-IT', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
         } else { data = JSON.parse(L.current.json); lab = L.current.label || 'Dati della lega'; }
+        OPS = L.ops || []; OPSTAT = applyOps(data, OPS);
         load(data, L.old ? JSON.parse(L.old.json) : {}, lab);
       }
       catch (err) { toast('Dati non validi: ricarica il file'); return gate(me.admin ? 'empty-admin' : 'empty'); }
-      gate('ok'); route();
+      const first = document.body.classList.contains('locked');
+      gate('ok'); if (first) route();
       if ($('#sheet').classList.contains('on')) openPanel();
     }, () => gate('error'));
   });

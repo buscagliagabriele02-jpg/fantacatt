@@ -1,7 +1,7 @@
 // Collegamento a Firebase: login Google + database Firestore.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, OWNER_EMAILS } from './config.js';
 
 const owners = OWNER_EMAILS.map(e => e.trim().toLowerCase());
@@ -40,12 +40,14 @@ if (!configured) {
       return s.exists() ? s.data() : null;
     },
     watchLeague(cb, onErr) {
-      const L = {}, seen = { current: false, old: false, sync: false };
-      const emit = () => { if (seen.current && seen.old && seen.sync) cb({ ...L }); };
+      const L = {}, seen = { current: false, old: false, sync: false, ops: false };
+      const emit = () => { if (seen.current && seen.old && seen.sync && seen.ops) cb({ ...L }); };
       const fail = err => { console.error(err); onErr && onErr(err); };
       const subs = ['current', 'old'].map(k => onSnapshot(doc(db, 'league', k), s => {
         seen[k] = true; if (s.exists()) L[k] = s.data(); else delete L[k]; emit();
       }, fail));
+      // storico delle operazioni di mercato registrate dall'app
+      subs.push(onSnapshot(doc(db, 'league', 'ops'), s => { seen.ops = true; L.ops = s.exists() ? (s.data().list || []) : []; emit(); }, fail));
       // dati inviati automaticamente dal Google Sheet: a ogni nuovo invio si rileggono i fogli
       let lastAt = null;
       subs.push(onSnapshot(doc(db, 'league', 'sync'), async s => {
@@ -68,6 +70,17 @@ if (!configured) {
       }, fail));
       return () => subs.forEach(u => u());
     },
+    saveOp: op => runTransaction(db, async tx => {
+      const r = doc(db, 'league', 'ops'), s = await tx.get(r);
+      const list = s.exists() ? (s.data().list || []) : [];
+      list.push(op); tx.set(r, { list, updatedAt: serverTimestamp() });
+    }),
+    revokeOp: (id, by) => runTransaction(db, async tx => {
+      const r = doc(db, 'league', 'ops'), s = await tx.get(r);
+      const list = s.exists() ? (s.data().list || []) : [];
+      const op = list.find(x => x.id === id); if (!op) throw new Error('operazione non trovata');
+      op.revoked = { at: new Date().toISOString(), by }; tx.set(r, { list, updatedAt: serverTimestamp() });
+    }),
     saveLeague: (k, v) => setDoc(doc(db, 'league', k), { ...v, updatedAt: serverTimestamp() }),
     async listUsers() {
       const q = await getDocs(collection(db, 'users'));
