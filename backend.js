@@ -86,6 +86,12 @@ if (!configured) {
       }
       tx.set(r, { list, updatedAt: serverTimestamp() });
     }),
+    // eliminazione definitiva di una o più operazioni dallo storico
+    deleteOps: ids => runTransaction(db, async tx => {
+      const r = doc(db, 'league', 'ops'), s = await tx.get(r), del = new Set([].concat(ids));
+      const list = (s.exists() ? (s.data().list || []) : []).filter(x => !del.has(x.id));
+      tx.set(r, { list, updatedAt: serverTimestamp() });
+    }),
     saveLeague: (k, v) => setDoc(doc(db, 'league', k), { ...v, updatedAt: serverTimestamp() }),
     async listUsers() {
       const q = await getDocs(collection(db, 'users'));
