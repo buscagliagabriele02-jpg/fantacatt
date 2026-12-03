@@ -34,7 +34,7 @@ if (!configured) {
         throw err;
       }
     },
-    signOut: () => signOut(auth),
+    signOut: () => { try { localStorage.removeItem('fc_raw'); } catch (e) {} return signOut(auth); },
     async getMember(email) {
       const s = await getDoc(doc(db, 'users', email));
       return s.exists() ? s.data() : null;
@@ -54,8 +54,14 @@ if (!configured) {
         if (at === lastAt && L.raw) return;
         lastAt = at;
         try {
-          const q = await getDocs(collection(db, 'raw')), raw = {};
-          q.docs.forEach(d => { const x = d.data(); raw[x.name || d.id] = x.json; });
+          // copia locale: i dati del foglio si riscaricano solo se c'è stato un nuovo invio
+          let raw = null;
+          try { const c = JSON.parse(localStorage.getItem('fc_raw') || 'null'); if (c && c.at === at && c.raw) raw = c.raw; } catch (e) {}
+          if (!raw) {
+            const q = await getDocs(collection(db, 'raw')); raw = {};
+            q.docs.forEach(d => { const x = d.data(); raw[x.name || d.id] = x.json; });
+            try { localStorage.setItem('fc_raw', JSON.stringify({ at, raw })); } catch (e) {}
+          }
           L.sync = { at, by: meta.by || '', file: meta.file || '' }; L.raw = raw;
         } catch (err) { fail(err); }
         seen.sync = true; emit();

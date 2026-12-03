@@ -1,6 +1,6 @@
 /**
  * Fantacatt: sincronizzazione automatica Google Sheet → sito.
- * Ogni 10 minuti legge il foglio e, se qualcosa è cambiato, invia le celle al database Firebase.
+ * Il foglio segna ogni modifica; ogni 10 minuti, se c'è un segno, le celle vengono inviate al database Firebase.
  * Installazione: incolla questo file in Estensioni → Apps Script, poi esegui una volta "installa".
  */
 const PROGETTO_FIREBASE = 'fantacatt-59892';
@@ -15,12 +15,31 @@ function onOpen() {
     .addToUi();
 }
 
-/** Da eseguire una volta: crea l'aggiornamento automatico ogni 5 minuti e invia subito i dati. */
+/** Da eseguire una volta: il foglio segna ogni modifica, il controllo ogni 10 minuti invia i dati solo se c'è un segno. */
 function installa() {
-  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sincronizza').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('sincronizza').timeBased().everyMinutes(10).create();
+  const mie = ['sincronizza', 'controlla', 'segnaModifica', 'controlloGiornaliero'];
+  ScriptApp.getProjectTriggers().filter(t => mie.includes(t.getHandlerFunction())).forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('segnaModifica').forSpreadsheet(SpreadsheetApp.getActive()).onChange().create();
+  ScriptApp.newTrigger('controlla').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('controlloGiornaliero').timeBased().everyDays(1).atHour(4).create();
   const n = sincronizza(true);
-  try { SpreadsheetApp.getUi().alert('Aggiornamento automatico attivo (ogni 10 minuti). Fogli inviati al sito: ' + n); } catch (e) {}
+  try { SpreadsheetApp.getUi().alert('Aggiornamento automatico attivo: il sito si aggiorna entro 10 minuti da ogni modifica. Fogli inviati: ' + n); } catch (e) {}
+}
+
+/** Ogni modifica al foglio: solo un segno, istantaneo. */
+function segnaModifica() {
+  PropertiesService.getScriptProperties().setProperty('modificato', '1');
+}
+
+/** Ogni 10 minuti: se nessuno ha modificato il foglio si ferma subito. */
+function controlla() {
+  if (PropertiesService.getScriptProperties().getProperty('modificato') !== '1') return 0;
+  return sincronizza(false);
+}
+
+/** Una volta al giorno, di notte: controllo completo (copre anche modifiche fatte senza aprire il foglio). */
+function controlloGiornaliero() {
+  return sincronizza(false);
 }
 
 function aggiornaOra() {
@@ -30,6 +49,8 @@ function aggiornaOra() {
 
 /** Legge il foglio, e se è cambiato dall'ultimo invio lo scrive su Firestore. Restituisce il numero di fogli inviati. */
 function sincronizza(forza) {
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('modificato', '0'); // le modifiche fatte durante l'invio verranno riprese al giro dopo
   const ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'Europe/Rome';
   const memo = {}, serial = d => { const t = d.getTime(); if (!(t in memo)) { const s = Utilities.formatDate(d, tz, 'yyyy-MM-dd').split('-').map(Number); memo[t] = Date.UTC(s[0], s[1] - 1, s[2]) / 864e5 + 25569; } return memo[t]; };
   const fogli = {};
@@ -47,7 +68,6 @@ function sincronizza(forza) {
   });
   const nomi = Object.keys(fogli).sort();
   const impronta = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, nomi.map(n => n + fogli[n]).join('|')));
-  const props = PropertiesService.getScriptProperties();
   if (!forza && props.getProperty('impronta') === impronta) return 0;
 
   const base = 'projects/' + PROGETTO_FIREBASE + '/databases/(default)/documents/';
