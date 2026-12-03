@@ -345,8 +345,8 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const eur = v => v == null ? '–' : '€ ' + v.toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-const n2 = v => v == null ? '–' : v.toLocaleString('it-IT', {maximumFractionDigits: 2});
+const eur = v => v == null ? '–' : '€ ' + v.toLocaleString('it-IT', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const n2 = v => v == null ? '–' : v.toLocaleString('it-IT', {maximumFractionDigits: 1});
 const pct = v => v == null ? '–' : Math.round(v * 100) + '%';
 const store = {get(k){try{return JSON.parse(localStorage.getItem('fc_'+k))}catch(e){return null}}, set(k,v){try{localStorage.setItem('fc_'+k,JSON.stringify(v))}catch(e){}}, del(k){try{localStorage.removeItem('fc_'+k)}catch(e){}}};
 const ROLES = {P:'Portieri', D:'Difensori', C:'Centrocampisti', A:'Attaccanti'};
@@ -671,7 +671,7 @@ const mk = {mode: 'home', q: '', pick: null, to: null, cost: '', scad: MK_SCAD_D
 let OPS = [], OPSTAT = {};
 const r2 = v => Math.round(v * 100) / 100;
 const parseEur = s => { const v = parseFloat(String(s || '').replace(/[€\s]/g, '').replace(',', '.')); return isFinite(v) ? v : null; };
-const n2f = v => v == null ? '' : v.toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const n2f = v => v == null ? '' : v.toLocaleString('it-IT', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 // regole: asta → ingaggio = costo ÷ 4; scambio → prezzo ≥ cartellino: prezzo ÷ 4, altrimenti cartellino × 0,7 ÷ 4
 function mkCalc(type, cost, cart) {
   if (cost == null) return null;
@@ -805,7 +805,7 @@ function renderMercato() {
       ${mk.mode === 'asta' ? `<div class="chips mkchips">${D.teams.map(t => `<button class="chip" data-mkto="${esc(t.id)}" aria-pressed="${mk.to === t.id}">${esc(t.id)}</button>`).join('')}</div>`
         : `<div class="mkft"><div class="card"><span class="mt">Cede</span><b>${esc(P?.from || '—')}</b></div><span aria-hidden="true">→</span><label class="card"><span class="mt">Acquista</span><select id="mk-to"><option value="">Scegli…</option>${D.teams.filter(t => t.id !== P?.from).map(t => `<option${mk.to === t.id ? ' selected' : ''}>${esc(t.id)}</option>`).join('')}</select></label></div>`}
       <div class="grp"><span>3 · ${mk.mode === 'asta' ? "Costo d'asta" : 'Prezzo del trasferimento'}</span></div>
-      <div class="mkcost"><button data-mkstep="-0.1" aria-label="Meno 0,10">−</button><input id="mk-cost" inputmode="decimal" value="${esc(mk.cost)}" placeholder="0,00" aria-label="Prezzo in euro"><button data-mkstep="0.1" aria-label="Più 0,10">+</button></div>
+      <div class="mkcost"><button data-mkstep="-0.1" aria-label="Meno 0,10">−</button><input id="mk-cost" inputmode="decimal" value="${esc(mk.cost)}" placeholder="0,0" aria-label="Prezzo in euro"><button data-mkstep="0.1" aria-label="Più 0,10">+</button></div>
       ${mk.mode === 'asta' ? `<div class="grp"><span>4 · Scadenza del contratto</span></div><select id="mk-scad" class="mksel">${MK_SCAD.map(y => `<option value="${y}"${+mk.scad === y ? ' selected' : ''}>30/06/${y}</option>`).join('')}</select>` : ''}
       <div id="mk-calc">${mkCalcHtml()}</div>
       <div id="mk-gobox">${mkGoHtml()}</div>`;
