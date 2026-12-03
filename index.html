@@ -922,20 +922,19 @@ function renderStorico() {
       ${open ? `<div class="hscar">${careerHtml(x, S)}</div>` : ''}`;
   }).join('') + (L.length > show.length ? `<button class="more" data-hsmore="1">Mostra altri ${Math.min(60, L.length - show.length)} di ${L.length - show.length}</button>` : '') : '<div class="empty">Nessun giocatore trovato</div>';
 }
+// carriera semplice: per ogni stagione il passaggio (Asta → Squadra, A → B, Squadra) e il valore
 function careerHtml(x, S) {
-  if (!x.seasons.length && !x.events.length) return '<p class="sub" style="margin:0">Mai in rosa nelle stagioni disponibili.</p>';
-  const ev = e => {
-    const v = e.v == null ? '' : ' · ' + eur(e.v);
-    const what = e.k === 'n' ? `Arriva ${e.src === 'app' ? "dall'asta" : "dall'asta o dagli svincolati"} a <b>${esc(e.to)}</b>` : e.k === 'x' ? `<b>${esc(e.from)}</b> → <b>${esc(e.to)}</b>` : `Esce dalla lega da <b>${esc(e.from)}</b>`;
-    const extra = e.src === 'app' ? ` <span class="tag ${(STAT_TAG[e.stat] || [''])[0]}">app · ${esc((STAT_TAG[e.stat] || ['', e.stat])[1] || '')}</span>` : '';
-    return `<li>${what}${v}${e.loanTo ? ' · in prestito a ' + esc(e.loanTo) : ''}${extra}</li>`;
-  };
-  return `<ol class="tl">${S.map(se => {
-    const s = x.seasons.find(y => y.label === se.label);
-    const evs = se.current ? x.events : [];
-    return `<li class="${s ? 'on' : ''}"><span class="tly">${esc(se.label)}</span><div>${s ? `<b>${esc(s.team)}</b> · cartellino ${eur(s.c)}${s.i != null ? ' · ingaggio ' + eurI(s.i) : ''}${s.s ? ' · scad. ' + esc(s.s) : ''}` : '<span class="mt">Non in rosa</span>'}
-      ${evs.length ? `<ul class="tlev">${evs.map(ev).join('')}</ul>` : ''}</div></li>`;
-  }).join('')}</ol>`;
+  if (!x.seasons.length) return '<p class="sub" style="margin:0">Mai in rosa nelle stagioni disponibili.</p>';
+  const rows = []; let prev = null, seen = false;
+  S.forEach((se, k) => {
+    const s = x.seasons.find(y => y.label === se.label), lab = se.label.replace('/', '-');
+    if (s) {
+      const ev = se.current ? x.events.find(e => e.to === s.team && e.v != null) : null;
+      const path = prev && prev !== s.team ? `${prev} → ${s.team}` : !prev && seen ? `Asta → ${s.team}` : !prev && k > 0 ? `Asta → ${s.team}` : s.team;
+      rows.push([lab, path, ev ? ev.v : s.c]); prev = s.team; seen = true;
+    } else if (prev) { rows.push([lab, `${prev} → Svincolato`, null]); prev = null; }
+  });
+  return `<ol class="tl">${rows.map(([l, p, v]) => `<li class="on"><span class="tly">${esc(l)}</span><div><b>${esc(p)}</b>${v != null ? ' · ' + eur(v) : ''}</div></li>`).join('')}</ol>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-hsopen],[data-hsf],[data-hsmore]'); if (!b) return;
