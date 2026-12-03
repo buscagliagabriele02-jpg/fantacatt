@@ -678,8 +678,16 @@ function applyOps(data, ops) {
   const stat = {}, T = id => data.teams.find(t => t.id === id);
   const find = n => { for (const t of data.teams) { const i = t.players.findIndex(p => norm(p.n) === norm(n)); if (i >= 0) return {t, i}; } return null; };
   for (const op of [...ops].sort((a, b) => a.at.localeCompare(b.at))) {
-    if (op.revoked) { stat[op.id] = 'revocata'; continue; }
     const f = find(op.n), to = T(op.to);
+    if (op.revoked) {
+      // revocata: se il foglio contiene già l'operazione, il sito la annulla sopra ai dati del foglio
+      if (!f || !to || f.t.id !== op.to) { stat[op.id] = 'revocata'; continue; }
+      const p = f.t.players.splice(f.i, 1)[0], dropMv = l => { const k = l.findIndex(m => norm(m.n) === norm(op.n)); if (k >= 0) l.splice(k, 1); };
+      to.monte -= p.i || 0; to.pass = (to.pass || 0) - op.cost; dropMv(to.in); to.totIn = (to.totIn || 0) - op.cost; teamRecalc(to, data.cap);
+      if (op.type === 'scambio') { const from = T(op.from);
+        if (from) { from.players.push({...p, c: op.c0 ?? p.c, i: op.i0 ?? p.i}); from.monte += op.i0 ?? p.i ?? 0; from.att = (from.att || 0) - op.cost; dropMv(from.out); from.totOut = (from.totOut || 0) - op.cost; teamRecalc(from, data.cap); } }
+      stat[op.id] = 'revocata-foglio'; continue;
+    }
     if (!to) { stat[op.id] = 'conflitto'; continue; }
     const mv = {n: op.n, v: op.cost, d: op.d, f: op.type === 'asta' ? 'Asta' : op.from, t: 'App'};
     if (op.type === 'asta') {
@@ -696,7 +704,7 @@ function applyOps(data, ops) {
   }
   return stat;
 }
-const STAT_TAG = {attiva: ['in', 'Attiva'], revocata: ['', 'Revocata'], 'nel foglio': ['g', 'Già nel foglio'], conflitto: ['out', 'Non applicabile']};
+const STAT_TAG = {attiva: ['in', 'Attiva'], revocata: ['', 'Revocata'], 'revocata-foglio': ['out', 'Revocata · da correggere nel foglio'], 'nel foglio': ['g', 'Già nel foglio'], conflitto: ['out', 'Non applicabile']};
 function mkCandidates() {
   const q = norm(mk.q); if (q.length < 2) return [];
   if (mk.mode === 'asta') return D.db.filter(p => !owner[p[1].toLowerCase()] && (norm(p[1]).includes(q) || norm(p[2] || '').includes(q))).sort((a, b) => (b[3] || 0) - (a[3] || 0)).slice(0, 8).map(p => ({n: p[1], r: p[0], club: p[2], from: null}));
@@ -746,11 +754,12 @@ function mkHistoryHtml() {
     const [cls, lab] = STAT_TAG[OPSTAT[op.id]] || ['', OPSTAT[op.id] || ''];
     const when = new Date(op.at).toLocaleString('it-IT', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
     const path = op.type === 'asta' ? `Asta → ${op.to}` : `${op.from} → ${op.to}`;
-    const can = OPSTAT[op.id] === 'attiva';
+    const can = !op.revoked, later = can ? mkLater(op) : [];
     return `<div class="row mkop">${rolePill(op.r)}<span><span class="nm">${esc(op.n)}</span><span class="mt">${esc(path)} · ${esc(when)}</span>
       <span class="mt"><span class="tag ${cls}">${esc(lab)}</span>${op.flag ? ' <span class="tag y">sotto 70% Algo</span>' : ''}</span></span>
       <span class="rt"><span class="n">${eur(op.cost)}</span><span class="mt">ingaggio ${n2f(r2(op.i))}</span>
-      ${can ? `<button class="udel" data-revoke="${esc(op.id)}">${mk.sure === op.id ? 'Conferma revoca' : 'Revoca'}</button>` : ''}</span></div>`;
+      ${can ? `<button class="udel" data-revoke="${esc(op.id)}">${mk.sure === op.id ? (later.length ? `Conferma: revoca anche ${later.length} successiv${later.length > 1 ? 'e' : 'a'}` : 'Conferma revoca') : 'Revoca'}</button>`
+        : `<button class="udel" style="color:var(--pos)" data-restore="${esc(op.id)}">${mk.sure === 'r' + op.id ? 'Conferma ripristino' : 'Ripristina'}</button>`}</span></div>`;
   }).join('')}</div>`;
 }
 function renderMercato() {
@@ -764,7 +773,7 @@ function renderMercato() {
       <button class="mkbig" data-mk="scambio"><span class="mkic">${'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>'}</span><span><b>Calciomercato</b><span>Squadra A → squadra B · ingaggio col confronto sul cartellino</span></span></button>
       <div class="grp"><span>Storico operazioni · ${OPS.length}</span><span>spazio ${(size / 1024).toLocaleString('it-IT', {maximumFractionDigits: 1})} KB su ~1.000 KB</span></div>
       ${mkHistoryHtml()}
-      <p class="sub" style="margin:8px 4px">Revocare un'operazione la toglie dal sito. Se nel frattempo è già stata riportata nel foglio Google ("Già nel foglio"), va corretta nel foglio.</p>`;
+      <p class="sub" style="margin:8px 4px">Ogni operazione si può revocare in qualsiasi momento, e una revoca si può ripristinare. Se l'operazione era già nel foglio Google, il sito la annulla comunque e la segna "da correggere nel foglio" finché il foglio non viene sistemato. Revocando un'operazione si revocano anche quelle successive sullo stesso giocatore.</p>`;
   } else if (mk.mode === 'done') {
     const op = mk.last, stt = OPSTAT[op.id];
     h = `<div class="mkdone"><div class="mkok" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></div>
@@ -772,7 +781,7 @@ function renderMercato() {
       <p class="sub">Rosa, trasferimenti e bilanci sono già aggiornati per tutta la lega.</p>
       <div class="card"><div style="display:flex;gap:10px;align-items:center">${rolePill(op.r)}<span><span class="nm">${esc(op.n)}</span><span class="mt">${esc(op.type === 'asta' ? 'Asta → ' + op.to : op.from + ' → ' + op.to)}</span></span></div>
       <table class="tbl" style="margin-top:8px"><tr><td>Prezzo</td><td class="n">${eur(op.cost)}</td></tr><tr><td>Cartellino</td><td class="n">${eur(r2(op.c))}</td></tr><tr><td>Ingaggio</td><td class="n">${eur(r2(op.i))}</td></tr><tr><td>Scadenza</td><td class="n">${op.s || '–'}</td></tr>${op.flag ? '<tr><td colspan="2"><span class="tag y">Sotto il 70% dell\'Algo</span></td></tr>' : ''}</table></div>
-      <div class="mk2">${stt === 'attiva' ? `<button class="btn ghost" data-revoke="${esc(op.id)}">${mk.sure === op.id ? 'Conferma revoca' : 'Annulla operazione'}</button>` : `<span class="tag">${esc((STAT_TAG[stt] || ['', stt])[1] || '')}</span>`}<button class="btn" data-mk="home">Torna al mercato</button></div></div>`;
+      <div class="mk2">${!op.revoked ? `<button class="btn ghost" data-revoke="${esc(op.id)}">${mk.sure === op.id ? 'Conferma revoca' : 'Annulla operazione'}</button>` : `<span class="tag">${esc((STAT_TAG[stt] || ['', stt])[1] || '')}</span>`}<button class="btn" data-mk="home">Torna al mercato</button></div></div>`;
   } else {
     const S = mkState(), P = S.P;
     h = `<div class="mkhead"><button class="mkback" data-mk="home" aria-label="Torna a Mercato"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h2>${mk.mode === 'asta' ? "Acquisto all'asta" : 'Calciomercato'}</h2></div>
@@ -797,21 +806,29 @@ async function mkRegister() {
   const now = new Date();
   const op = {id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), at: now.toISOString(), by: me.email, type: mk.mode,
     n: S.P.n, r: S.P.r || null, from: mk.mode === 'scambio' ? S.P.from : null, to: S.buyer.id, cost: r2(S.cost), c: r2(S.calc.c), i: Math.round(S.calc.i * 1e4) / 1e4,
-    s: mk.mode === 'asta' ? +mk.scad : (S.P.s || null), a: S.P.algo ?? null, flag: !!S.flag, d: String(now.getDate()).padStart(2, '0') + '/' + String(now.getMonth() + 1).padStart(2, '0'), revoked: null};
+    s: mk.mode === 'asta' ? +mk.scad : (S.P.s || null), c0: mk.mode === 'scambio' ? (S.P.c ?? null) : null, i0: mk.mode === 'scambio' ? (S.P.i ?? null) : null, a: S.P.algo ?? null, flag: !!S.flag, d: String(now.getDate()).padStart(2, '0') + '/' + String(now.getMonth() + 1).padStart(2, '0'), revoked: null};
   mk.busy = true; mkRefreshLive();
   try { await BE.saveOp(op); mk.last = op; mk.mode = 'done'; mk.sure = null; toast('Operazione registrata'); }
   catch (err) { toast('Errore: ' + err.message); }
   mk.busy = false; renderMercato(); window.scrollTo(0, 0);
 }
+// operazioni successive, ancora valide, sullo stesso giocatore (vanno revocate insieme)
+const mkLater = op => OPS.filter(x => !x.revoked && x.id !== op.id && x.at > op.at && norm(x.n) === norm(op.n));
 async function mkRevoke(id) {
   if (mk.sure !== id) { mk.sure = id; renderMercato(); return; }
+  mk.sure = null; const op = OPS.find(x => x.id === id), ids = [id, ...mkLater(op).map(x => x.id)];
+  try { await BE.revokeOp(ids, me.email); toast(ids.length > 1 ? ids.length + ' operazioni revocate' : 'Operazione revocata'); } catch (err) { toast('Errore: ' + err.message); }
+}
+async function mkRestore(id) {
+  if (mk.sure !== 'r' + id) { mk.sure = 'r' + id; renderMercato(); return; }
   mk.sure = null;
-  try { await BE.revokeOp(id, me.email); toast('Operazione revocata'); } catch (err) { toast('Errore: ' + err.message); }
+  try { await BE.revokeOp(id, me.email, true); toast('Operazione ripristinata'); } catch (err) { toast('Errore: ' + err.message); }
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-mk],[data-mkpick],[data-mkto],[data-mkstep],[data-revoke],#mk-go'); if (!b || !b.closest('#v-mercato')) return;
+  const b = e.target.closest('[data-mk],[data-mkpick],[data-mkto],[data-mkstep],[data-revoke],[data-restore],#mk-go'); if (!b || !b.closest('#v-mercato')) return;
   if (b.id === 'mk-go') return mkRegister();
   if (b.dataset.revoke) return mkRevoke(b.dataset.revoke);
+  if (b.dataset.restore) return mkRestore(b.dataset.restore);
   if (b.dataset.mk) { Object.assign(mk, {mode: b.dataset.mk, q: '', pick: null, to: null, cost: '', scad: MK_SCAD_DEF, sure: null}); renderMercato(); window.scrollTo(0, 0); if (b.dataset.mk !== 'home') setTimeout(() => $('#mk-q')?.focus(), 50); return; }
   if (b.dataset.mkpick !== undefined) { mk.pick = b.dataset.mkpick || null; if (!mk.pick) mk.q = ''; if (mk.mode === 'scambio') mk.to = null; renderMercato(); return; }
   if (b.dataset.mkto) { mk.to = b.dataset.mkto; renderMercato(); return; }

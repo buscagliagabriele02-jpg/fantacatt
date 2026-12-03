@@ -75,11 +75,16 @@ if (!configured) {
       const list = s.exists() ? (s.data().list || []) : [];
       list.push(op); tx.set(r, { list, updatedAt: serverTimestamp() });
     }),
-    revokeOp: (id, by) => runTransaction(db, async tx => {
+    // revoca (o ripristino, con restore = true) di una o più operazioni, in un colpo solo
+    revokeOp: (ids, by, restore) => runTransaction(db, async tx => {
       const r = doc(db, 'league', 'ops'), s = await tx.get(r);
       const list = s.exists() ? (s.data().list || []) : [];
-      const op = list.find(x => x.id === id); if (!op) throw new Error('operazione non trovata');
-      op.revoked = { at: new Date().toISOString(), by }; tx.set(r, { list, updatedAt: serverTimestamp() });
+      for (const id of [].concat(ids)) {
+        const op = list.find(x => x.id === id); if (!op) throw new Error('operazione non trovata');
+        op.revoked = restore ? null : { at: new Date().toISOString(), by };
+        (op.log ||= []).push({ at: new Date().toISOString(), by, what: restore ? 'ripristinata' : 'revocata' });
+      }
+      tx.set(r, { list, updatedAt: serverTimestamp() });
     }),
     saveLeague: (k, v) => setDoc(doc(db, 'league', k), { ...v, updatedAt: serverTimestamp() }),
     async listUsers() {
