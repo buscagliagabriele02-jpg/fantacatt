@@ -40,3 +40,6 @@ La cartella `apps-script/` contiene lo script da incollare nel foglio (Estension
 Dopo averlo incollato, esegui una volta la funzione `installa`: ogni modifica al foglio lascia un segno e,
 entro 10 minuti, lo script invia al database le celle dei fogli usati dal sito (più un controllo completo ogni notte).
 Il sito tiene una copia locale dei dati e la riscarica solo dopo un nuovo invio. Il menu "Fantacatt" nel foglio permette di forzare l'invio.
+
+Nota: a ogni modifica di `backend.js` o `parser.js` aggiornare il `?v=` nei tag `<script>` di `index.html`,
+così i browser non usano la versione vecchia in cache.
