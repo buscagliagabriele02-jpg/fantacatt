@@ -121,7 +121,8 @@ input[type=search]{width:100%}
 .more{display:block;width:100%;min-height:48px;border:0;border-top:1px solid var(--line);background:var(--soft);font-weight:600}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px max(6px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom))}
 nav a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;color:var(--mute);text-decoration:none;font-size:11px;white-space:nowrap;font-weight:600;border-radius:12px}
-nav a svg{width:24px;height:24px}
+nav a svg{width:22px;height:22px}
+nav a{font-size:clamp(9.5px,2.6vw,12px) !important;letter-spacing:-.01em}
 nav a[hidden]{display:none}
 nav a[aria-current=page]{color:var(--ink)}
 nav a[aria-current=page] svg{color:var(--pitch2)}
@@ -208,6 +209,13 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
 .mkop .rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.mkop .udel{grid-column:auto}.mkdel{border-color:transparent;color:var(--mute);min-height:32px}
 .mkdone{text-align:center}.mkdone .card{text-align:left;margin-top:12px}.mkok{width:72px;height:72px;border-radius:36px;background:var(--yel);color:#2a2200;display:grid;place-items:center;margin:8px auto}
 .mk2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;align-items:center}.mk2 .btn{margin:0}
+.hscar{padding:4px 12px 14px 52px;border-top:1px solid var(--line);background:var(--soft)}
+.tl{list-style:none;margin:8px 0 0;padding:0;border-left:2px solid var(--line)}
+.tl>li{position:relative;padding:6px 0 10px 16px;font-size:14px}
+.tl>li::before{content:"";position:absolute;left:-8px;top:10px;width:12px;height:12px;border-radius:6px;background:var(--card);border:2px solid var(--line)}
+.tl>li.on::before{background:var(--pitch2);border-color:var(--pitch2)}
+.tly{display:block;font:700 16px "Barlow Condensed",sans-serif;color:var(--mute)}
+.tlev{margin:4px 0 0;padding-left:16px;font-size:13px;color:var(--mute)}.tlev b{color:var(--ink)}
 .foot{font-size:12px;color:var(--mute);margin-top:22px;text-align:center}
 @media(min-width:640px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.bar,.div{grid-template-columns:120px minmax(0,1fr) 70px}}
 @media(max-width:360px){.hgrid b{font-size:22px}.hero h2{font-size:34px}}
@@ -270,6 +278,8 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
   <div class="list" id="t-list"></div>
 </section>
 
+<section class="view" id="v-storico"></section>
+
 <section class="view" id="v-albo">
   <h2 id="a-title"></h2>
   <p class="sub">Campionato, Coppa e Supercoppa dalla prima edizione 2021/22. Tocca una squadra per aprirla.</p>
@@ -299,6 +309,7 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
   <a href="#squadra" data-v="squadra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 3 4 5 2 10l3 1.5V21h14v-9.5L22 10l-2-5-4-2a4 4 0 0 1-8 0Z"/></svg>Squadra</a>
   <a href="#trasferimenti" data-v="trasferimenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trasferim.</a>
   <a href="#giocatori" data-v="giocatori"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Giocatori</a>
+  <a href="#storico" data-v="storico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Storico</a>
   <a href="#albo" data-v="albo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m8.5 13.8-1.5 7.2 5-3 5 3-1.5-7.2"/></svg>Albo</a>
   <a href="#mercato" data-v="mercato" id="nav-mk" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 4 6 6M4 20l7-7M9 9l6 6M13 3l8 8-3 3-8-8z"/></svg>Mercato</a>
   <a href="#premi" data-v="premi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H3a4 4 0 0 0 4 4M17 6h4a4 4 0 0 1-4 4M12 14v4M8 21h8"/></svg>Premi</a>
@@ -329,7 +340,7 @@ body.locked .gate{display:grid}body.locked main,body.locked nav{display:none}
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="parser.js?v=20261203c"></script>
+<script src="parser.js?v=20261203d"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -736,7 +747,7 @@ function mkCalcHtml() {
   if (S.buyer) rows.push([`Monte ingaggi ${S.buyer.id}`, `${n2(r2(S.buyer.monte))} → ${n2(r2(S.buyer.monte + S.calc.i))}`]);
   return `<div class="mkcalc mkdark"><div class="mkrow"><span>Ingaggio</span><b class="n">${eur(r2(S.calc.i))}</b></div><div class="mkrule">${esc(S.calc.rule)}</div>
     <div class="mkgrid">${rows.map(([a, b]) => `<span>${esc(a)}</span><span class="n">${esc(b)}</span>`).join('')}</div></div>
-    ${S.flag ? `<div class="alert mkwarn" role="alert"><b>Sotto il 70% dell'Algo.</b> ${esc(n2f(S.cost))} è meno della soglia di ${esc(eur(r2(S.P.algo * 0.7)))} (70% di ${esc(n2f(S.P.algo))}). L'operazione resterà segnalata nello storico.</div>` : ''}`;
+    ${S.flag ? `<div class="alert mkwarn" role="alert"><b>Sotto il 70% dell'Algo.</b> ${esc(n2f(S.cost))} è meno della soglia di ${esc(eur(r2(S.P.algo * 0.7)))} (70% di ${esc(n2f(S.P.algo))}). L'operazione resterà segnalata nel Pannello Amministratore.</div>` : ''}`;
 }
 function mkGoHtml() {
   const S = mkState();
@@ -769,10 +780,10 @@ function renderMercato() {
   let h = '';
   if (mk.mode === 'home') {
     const size = new Blob([JSON.stringify(OPS)]).size, cap = 1000000;
-    h = `<h2>Mercato</h2><p class="sub">Visibile solo agli amministratori. Ogni operazione aggiorna subito rose, trasferimenti e bilanci per tutta la lega, e si può revocare dallo storico.</p>
+    h = `<h2>Mercato</h2><p class="sub">Visibile solo agli amministratori. Ogni operazione aggiorna subito rose, trasferimenti e bilanci per tutta la lega, e si gestisce dal Pannello Amministratore qui sotto.</p>
       <button class="mkbig dark" data-mk="asta"><span class="mkic">${'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 4 6 6M4 20l7-7M9 9l6 6M13 3l8 8-3 3-8-8z"/></svg>'}</span><span><b>Asta</b></span></button>
       <button class="mkbig" data-mk="scambio"><span class="mkic">${'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>'}</span><span><b>Calciomercato</b></span></button>
-      <div class="grp"><span>Storico operazioni · ${OPS.length}</span><span>spazio ${(size / 1024).toLocaleString('it-IT', {maximumFractionDigits: 1})} KB su ~1.000 KB</span></div>
+      <div class="grp"><span>Pannello Amministratore · ${OPS.length} operazioni</span><span>spazio ${(size / 1024).toLocaleString('it-IT', {maximumFractionDigits: 1})} KB su ~1.000 KB</span></div>
       ${mkHistoryHtml()}
       <p class="sub" style="margin:8px 4px">Ogni operazione si può revocare in qualsiasi momento, e una revoca si può ripristinare. Se l'operazione era già nel foglio Google, il sito la annulla comunque e la segna "da correggere nel foglio" finché il foglio non viene sistemato. Revocando un'operazione si revocano anche quelle successive sullo stesso giocatore.<br><b>Elimina</b> la toglie dallo storico per sempre (insieme alle successive sullo stesso giocatore): se era attiva i suoi effetti spariscono dal sito, ma se era già nel foglio va corretta lì.</p>`;
   } else if (mk.mode === 'done') {
@@ -852,9 +863,90 @@ document.addEventListener('change', e => {
   if (e.target.id === 'mk-scad') mk.scad = +e.target.value;
 });
 
-function renderAll() { TR = null; renderLega(); renderTeam(); renderTrasf(); renderPlayers(); renderAlbo(); renderPrizes(); renderMercato(); }
+// ===== Storico: carriera di ogni giocatore nella lega, stagione per stagione =====
+// Stagioni note: quelle caricate in futuro (LEAGUE.history), la chiusura 2025/26 e la stagione in corso.
+const hs = {q: '', f: 'all', open: null, limit: 60};
+let CAREER = null;
+function seasons() {
+  const S = [];
+  for (const x of (LEAGUE.history?.seasons || [])) S.push({label: x.label, rosters: x.rosters});
+  const old = {}; for (const id in OLD) old[id] = OLD[id].p.map(([r, n, c]) => ({r, n: oldName(n), c}));
+  if (Object.keys(old).length) S.push({label: '2025/26', note: 'chiusura', rosters: old});
+  const cur = {}; for (const t of D.teams) cur[t.id] = t.players.map(p => ({r: p.r, n: p.n, c: p.c, i: p.i, s: p.s}));
+  S.push({label: '2026/27', note: 'in corso', rosters: cur, current: true});
+  return S;
+}
+function career() {
+  if (CAREER) return CAREER;
+  const M = new Map(), get = (n, r) => { const k = norm(n); if (!M.has(k)) M.set(k, {n, r: r || null, seasons: [], events: []}); const x = M.get(k); if (!x.r && r) x.r = r; return x; };
+  for (const p of D.db) get(p[1], p[0]);
+  for (const se of seasons()) for (const id in se.rosters) for (const p of se.rosters[id]) {
+    const x = get(Array.isArray(p) ? p[1] : p.n, Array.isArray(p) ? p[0] : p.r), q = Array.isArray(p) ? {r: p[0], n: p[1], c: p[2]} : p;
+    x.seasons.push({label: se.label, note: se.note, team: id, c: q.c, i: q.i, s: q.s, current: !!se.current});
+  }
+  const {list} = transfers();
+  for (const m of list) get(m.n, m.r).events.push({src: 'foglio', k: m.k, from: m.from, to: m.to, v: m.k === 'o' ? m.got : m.v, loanTo: m.loanTo});
+  for (const op of OPS) get(op.n, op.r).events.push({src: 'app', k: op.type === 'asta' ? 'n' : 'x', from: op.from, to: op.to, v: op.cost, at: op.at, stat: OPSTAT[op.id]});
+  for (const x of M.values()) {
+    const d = dbMap[x.n.toLowerCase()];
+    x.club = d?.[2] || ''; x.listone = !!d; x.now = x.seasons.find(s => s.current)?.team || null;
+    x.teams = [...new Set(x.seasons.map(s => s.team))];
+  }
+  return CAREER = [...M.values()];
+}
+function renderStorico() {
+  const box = $('#v-storico'); if (!box || !D) return;
+  const all = career(), S = seasons();
+  const filters = [['all', 'Tutti'], ['rosa', 'In rosa'], ['liberi', 'Svincolati'], ['usciti', 'Fuori listone'], ['lega', 'Passati in lega']];
+  if (!box.dataset.ready) {
+    box.innerHTML = `<h2>Storico</h2><p class="sub" id="hs-sub"></p>
+      <input type="search" id="hs-q" placeholder="Cerca giocatore o club" autocomplete="off" aria-label="Cerca nello storico">
+      <div class="chips" id="hs-f" style="margin-top:10px"></div><div class="list" id="hs-list"></div>`;
+    box.dataset.ready = '1';
+  }
+  $('#hs-sub').textContent = `${all.length} giocatori · stagioni: ${S.map(s => s.label + (s.note ? ' (' + s.note + ')' : '')).join(', ')}. Tocca un giocatore per vederne la carriera nella lega.`;
+  $('#hs-f').innerHTML = filters.map(([v, l]) => `<button class="chip" data-hsf="${v}" aria-pressed="${hs.f === v}">${l}</button>`).join('');
+  const q = norm(hs.q);
+  let L = all.filter(x => (!q || norm(x.n).includes(q) || norm(x.club).includes(q)) &&
+    (hs.f === 'all' || (hs.f === 'rosa' && x.now) || (hs.f === 'liberi' && x.listone && !x.now) || (hs.f === 'usciti' && !x.listone) || (hs.f === 'lega' && x.seasons.length)));
+  L.sort((a, b) => (b.seasons.length - a.seasons.length) || (dbMap[b.n.toLowerCase()]?.[3] || 0) - (dbMap[a.n.toLowerCase()]?.[3] || 0) || a.n.localeCompare(b.n, 'it'));
+  const show = L.slice(0, hs.limit);
+  $('#hs-list').innerHTML = show.length ? show.map(x => {
+    const key = 'h' + norm(x.n), open = hs.open === key;
+    const tag = x.now ? `<span class="tag g">${esc(x.now)}</span>` : x.listone ? '<span class="tag y">Svincolato</span>' : '<span class="tag">Fuori listone</span>';
+    return `<button class="row" data-hsopen="${esc(key)}" aria-expanded="${open}">${rolePill(x.r)}
+      <span><span class="nm">${esc(x.n)}</span><span class="mt">${esc(x.club || 'non più nel listone')} · ${tag}</span></span>
+      <span class="rt"><span class="n">${x.seasons.length}</span><span class="mt">${x.seasons.length === 1 ? 'stagione' : 'stagioni'}</span></span></button>
+      ${open ? `<div class="hscar">${careerHtml(x, S)}</div>` : ''}`;
+  }).join('') + (L.length > show.length ? `<button class="more" data-hsmore="1">Mostra altri ${Math.min(60, L.length - show.length)} di ${L.length - show.length}</button>` : '') : '<div class="empty">Nessun giocatore trovato</div>';
+}
+function careerHtml(x, S) {
+  if (!x.seasons.length && !x.events.length) return '<p class="sub" style="margin:0">Mai in rosa nelle stagioni disponibili.</p>';
+  const ev = e => {
+    const v = e.v == null ? '' : ' · ' + eur(e.v);
+    const what = e.k === 'n' ? `Arriva ${e.src === 'app' ? "dall'asta" : "dall'asta o dagli svincolati"} a <b>${esc(e.to)}</b>` : e.k === 'x' ? `<b>${esc(e.from)}</b> → <b>${esc(e.to)}</b>` : `Esce dalla lega da <b>${esc(e.from)}</b>`;
+    const extra = e.src === 'app' ? ` <span class="tag ${(STAT_TAG[e.stat] || [''])[0]}">app · ${esc((STAT_TAG[e.stat] || ['', e.stat])[1] || '')}</span>` : '';
+    return `<li>${what}${v}${e.loanTo ? ' · in prestito a ' + esc(e.loanTo) : ''}${extra}</li>`;
+  };
+  return `<ol class="tl">${S.map(se => {
+    const s = x.seasons.find(y => y.label === se.label);
+    const evs = se.current ? x.events : [];
+    return `<li class="${s ? 'on' : ''}"><span class="tly">${esc(se.label)}</span><div>${s ? `<b>${esc(s.team)}</b> · cartellino ${eur(s.c)}${s.i != null ? ' · ingaggio ' + eur(s.i) : ''}${s.s ? ' · scad. ' + esc(s.s) : ''}` : '<span class="mt">Non in rosa</span>'}
+      ${evs.length ? `<ul class="tlev">${evs.map(ev).join('')}</ul>` : ''}</div></li>`;
+  }).join('')}</ol>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-hsopen],[data-hsf],[data-hsmore]'); if (!b) return;
+  if (b.dataset.hsopen) hs.open = hs.open === b.dataset.hsopen ? null : b.dataset.hsopen;
+  if (b.dataset.hsf) { hs.f = b.dataset.hsf; hs.limit = 60; }
+  if (b.dataset.hsmore) hs.limit += 60;
+  renderStorico();
+});
+document.addEventListener('input', e => { if (e.target.id === 'hs-q') { hs.q = e.target.value; hs.limit = 60; renderStorico(); } });
 
-const VIEWS = ['lega', 'squadra', 'trasferimenti', 'giocatori', 'albo', 'premi', 'mercato'];
+function renderAll() { TR = null; CAREER = null; renderLega(); renderTeam(); renderTrasf(); renderPlayers(); renderStorico(); renderAlbo(); renderPrizes(); renderMercato(); }
+
+const VIEWS = ['lega', 'squadra', 'trasferimenti', 'giocatori', 'storico', 'albo', 'premi', 'mercato'];
 function route() {
   const h = location.hash.slice(1); let v = VIEWS.includes(h) ? h : (st.fav ? 'squadra' : 'lega');
   if (v === 'mercato' && !me?.admin) v = 'lega';
@@ -1004,6 +1096,6 @@ if (window.FCBackend) start(window.FCBackend); else window.addEventListener('fc-
 window.addEventListener('hashchange', route);
 }
 </script>
-<script type="module" src="backend.js?v=20261203c"></script>
+<script type="module" src="backend.js?v=20261203d"></script>
 </body>
 </html>

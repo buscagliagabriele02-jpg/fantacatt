@@ -47,6 +47,8 @@ if (!configured) {
         seen[k] = true; if (s.exists()) L[k] = s.data(); else delete L[k]; emit();
       }, fail));
       // storico delle operazioni di mercato registrate dall'app
+      // stagioni passate per lo Storico (si caricheranno più avanti)
+      subs.push(onSnapshot(doc(db, 'league', 'history'), s => { L.history = s.exists() ? s.data() : null; emit(); }, fail));
       subs.push(onSnapshot(doc(db, 'league', 'ops'), s => { seen.ops = true; L.ops = s.exists() ? (s.data().list || []) : []; emit(); }, fail));
       // dati inviati automaticamente dal Google Sheet: a ogni nuovo invio si rileggono i fogli
       let lastAt = null;
